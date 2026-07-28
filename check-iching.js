@@ -25,7 +25,7 @@ global.document = {
 };
 
 const F = new Function('GUA', 'PLAIN', js +
-  '\nreturn {byLines,byUpLow,coinToss,isYang,isMoving,readingRule,guaBlock,yaoBlock,fullName,splitYao,TRI,NAT,SYM,YAO_NO};')(GUA, PLAIN);
+  '\nreturn {byLines,byUpLow,coinToss,isYang,isMoving,readingRule,guaBlock,yaoBlock,fullName,splitYao,deriveBlock,triOf,TRI_BITS,TRI,NAT,SYM,YAO_NO};')(GUA, PLAIN);
 
 // 1. 六十四卦資料完整
 assert.strictEqual(GUA.length, 64, '不是 64 卦');
@@ -186,3 +186,23 @@ assert.strictEqual((vh.match(/eee-learning\.com\/simple64\//g) || []).length, 64
 assert(!/undefined/.test(vh), '校對表出現 undefined');
 GUA.forEach(g => assert(vh.includes('id="g' + g.n + '"'), g.name + ' 在校對表沒有錨點'));
 console.log('    校對表 64 卦 × ' + ((64 * 8 + 2)) + ' 列原文/白話並列,每卦附原文連結');
+
+// 12. 驗算欄:六個數字→陰陽→上下卦→卦,每一步印出來的都要跟資料一致
+GUA.forEach(g => {
+  const moving = [1, 4];
+  const cast = g.lines.map((v, i) => ({ sum: v ? (moving.includes(i) ? 9 : 7) : (moving.includes(i) ? 6 : 8), faces: '手動' }));
+  const bianLines = g.lines.map((v, i) => moving.includes(i) ? 1 - v : v);
+  const bian = F.byLines[bianLines.join('')];
+  const d = F.deriveBlock(cast, g, bian, moving);
+  assert(d.includes(F.SYM[g.low] + g.low), g.name + ' 驗算欄的下卦不是 ' + g.low);
+  assert(d.includes(F.SYM[g.up] + g.up), g.name + ' 驗算欄的上卦不是 ' + g.up);
+  assert(d.includes('第 ' + g.n + ' 卦 ' + F.fullName(g)), g.name + ' 驗算欄的本卦結論不對');
+  assert(d.includes('第 ' + bian.n + ' 卦 ' + F.fullName(bian)), g.name + ' 驗算欄的變卦結論不對');
+  assert(!/undefined/.test(d), g.name + ' 驗算欄出現 undefined');
+});
+// 三畫卡与二進位元的對應要可逆
+F.TRI.forEach(t => assert.strictEqual(F.triOf(F.TRI_BITS[t]), t, t + ' 的三畫卡位元對應不可逆'));
+// 手動輸入介面存在
+const pg = fs.readFileSync(path.join(ROOT, 'iching.html'), 'utf8');
+assert(/id="manrun"/.test(pg) && /id="manrow"/.test(pg), '手動輸入六爻的介面不見了');
+console.log('    驗算欄 64 卦逐步推導皆與資料一致;手動輸入介面就位');

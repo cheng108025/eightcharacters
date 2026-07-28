@@ -48,6 +48,14 @@
 .fit td.k { width:4.5rem; white-space:nowrap; background:#f6efe0; color:#6b4f2a; font-weight:bold; }
 .src { font-size:.8em; color:#8a7a5e; margin:.2rem 0 .4rem; }
 .arrow { text-align:center; color:#a8322a; font-weight:bold; margin:.6rem 0; letter-spacing:.3em; }
+.manual { border:1px dashed #c9a86a; border-radius:8px; padding:.6rem 1rem; margin:1rem 0; background:#fcfaf4; }
+.manual summary { cursor:pointer; color:#6b4f2a; font-weight:bold; }
+.manual select { font-size:24px; font-family:inherit; padding:.2rem .4rem; margin:.2rem;
+                 border:1px solid #c9a86a; border-radius:5px; background:#fff; }
+.manual label { display:inline-block; margin-right:.9rem; color:#8a5a2b; }
+.derive { background:#f4f6fa; border-left:4px solid #6a7f9e; padding:.6rem 1rem; margin:.8rem 0;
+          font-family:ui-monospace,"Cascadia Mono","Consolas",monospace; line-height:1.9; }
+.derive .lbl { color:#3f5977; font-weight:bold; font-family:inherit; }
 .movbox { border:1px solid #e0c5c1; border-radius:8px; background:#fdf7f6; padding:.6rem 1.2rem; margin:.8rem 0; }
 .movbox .secttl { color:#a8322a; border-bottom-color:#e0c5c1; margin-top:.3rem; }
 .mv { margin:.5rem 0; }
@@ -94,6 +102,14 @@
   <button class="btn ghost" id="reset">重置</button>
 </p>
 <div class="yaos" id="yaos"></div>
+
+<details class="manual">
+<summary>手動輸入六爻(核對用)</summary>
+<p>把別的排卦工具或書上的結果填進來,看這裡算出的本卦、變卦、動爻是否一致。
+由下而上依序填:<b>6</b> 老陰(動)、<b>7</b> 少陽、<b>8</b> 少陰、<b>9</b> 老陽(動)。</p>
+<div id="manrow"></div>
+<button class="btn ghost" id="manrun">用這六爻起卦</button>
+</details>
 </div>
 
 <div id="result"></div>
@@ -211,6 +227,33 @@ function guaBlock(g, label) {
     '</div>';
 }
 
+// 驗算欄:把「六個數字 → 陰陽 → 上下卦 → 卦」每一步攤開,方便自己對 8×8 速查表
+const bitsOf = t => TRI_BITS[t];
+const TRI_BITS = { 乾:'111', 兌:'110', 離:'101', 震:'100', 巽:'011', 坎:'010', 艮:'001', 坤:'000' };
+const triOf = bits => TRI.find(t => TRI_BITS[t] === bits);
+const yinYang = arr => arr.map(v => v ? '陽' : '陰').join('');
+
+function deriveBlock(cast, ben, bian, moving) {
+  const nums = cast.map(c => c.sum);
+  const bl = ben.lines, low = bl.slice(0, 3).join(''), up = bl.slice(3).join('');
+  const line1 = '<span class="lbl">① 六個數字(由下而上)：</span>' + nums.join('　') +
+    '<br><span class="lbl">② 6/8 為陰、7/9 為陽：</span>' + yinYang(bl) +
+    '　<span class="lbl">動爻(6 或 9)：</span>' + (moving.length ? moving.map(i => YAO_NO[i]).join('、') : '無') +
+    '<br><span class="lbl">③ 下三爻＝下卦：</span>' + yinYang(bl.slice(0, 3)) + ' → ' +
+      SYM[triOf(low)] + triOf(low) + '(' + NAT[triOf(low)] + ')' +
+    '　<span class="lbl">上三爻＝上卦：</span>' + yinYang(bl.slice(3)) + ' → ' +
+      SYM[triOf(up)] + triOf(up) + '(' + NAT[triOf(up)] + ')' +
+    '<br><span class="lbl">④ 查速查表 上' + triOf(up) + '×下' + triOf(low) + ' →</span> ' +
+      '<b>第 ' + ben.n + ' 卦 ' + fullName(ben) + ' ' + ben.sym + '</b>';
+  if (!moving.length) return '<div class="derive">' + line1 + '</div>';
+  const dl = bian.lines, dlow = dl.slice(0, 3).join(''), dup = dl.slice(3).join('');
+  return '<div class="derive">' + line1 +
+    '<br><span class="lbl">⑤ 動爻翻面後：</span>' + yinYang(dl) +
+    ' → 下卦 ' + SYM[triOf(dlow)] + triOf(dlow) + '、上卦 ' + SYM[triOf(dup)] + triOf(dup) +
+    ' → <b>第 ' + bian.n + ' 卦 ' + fullName(bian) + ' ' + bian.sym + '</b>' +
+    '</div>';
+}
+
 // 動爻:先白話、後原文(依斷卦規則,可能取自本卦或變卦)
 function yaoBlock(g, idxs, from) {
   if (!idxs.length) return '';
@@ -245,6 +288,7 @@ function showCast() {
     (q ? '<p><span class="lbl">所問:</span>' + q.replace(/[<>]/g, '') + '</p>' : '') +
     '<div class="note"><span class="lbl">怎麼看:</span>' + rule.text +
       (moving.length ? '　動爻:' + moving.map(i => YAO_NO[i]).join('、') : '') + '</div>' +
+    deriveBlock(cast, ben, bian, moving) +
     guaBlock(ben, '本卦') +
     (moving.length ? '<p class="arrow">↓ 變為 ↓</p>' + guaBlock(bian, '之卦（變卦）') : '') +
     yaoBlock(readFrom, focus, rule.use === 'bian' ? '變卦' : '本卦') +
@@ -291,6 +335,20 @@ document.getElementById('reset').addEventListener('click', () => {
   renderYaos();
   document.getElementById('result').innerHTML = '';
 });
+
+// 手動輸入六爻:拿別的工具或書上的結果餵進來核對
+(function buildManual() {
+  document.getElementById('manrow').innerHTML = YAO_NO.map((n, i) =>
+    '<label>' + n + ' <select id="m' + i + '">' +
+      [6, 7, 8, 9].map(v => '<option value="' + v + '"' + (v === 7 ? ' selected' : '') + '>' +
+        v + ' ' + VNAME[v] + '</option>').join('') +
+    '</select></label>').join('');
+  document.getElementById('manrun').addEventListener('click', () => {
+    cast = YAO_NO.map((_, i) => ({ sum: +document.getElementById('m' + i).value, faces: '手動' }));
+    renderYaos();
+    showCast();
+  });
+})();
 
 // ===== 速查表:橫列=上卦、直行=下卦 =====
 (function buildTable() {
