@@ -41,6 +41,15 @@
 .md table { border-collapse: collapse; margin: .5rem 0; }
 .md th, .md td { border: 1px solid #e3dcc9; padding: .3rem .6rem; }
 .tips { background: #f9f5ec; border-left: 4px solid #c9a86a; padding: .6rem 1rem; margin: .8rem 0; }
+.remark { background: #f2f6f0; border-left: 4px solid #7a8f66; padding: .6rem 1rem; margin: .8rem 0 .2rem; }
+.remark .lbl { color: #4f6b3a; }
+.table-wrap { overflow-x: auto; }
+.fit-table { border-collapse: collapse; width: 100%; min-width: 40rem; margin: .6rem 0; }
+.fit-table th, .fit-table td { border: 1px solid #e3dcc9; padding: .5rem .8rem; vertical-align: top; text-align: left; }
+.fit-table th { background: #f6efe0; color: #6b4f2a; }
+.fit-table td.src { white-space: nowrap; color: #8a5a2b; font-weight: bold; }
+.fit-table ul { margin: 0 0 0 1.1rem; padding: 0; }
+.fit-table .mine { color: #a8322a; }
 </style>
 </head>
 <body>
@@ -263,6 +272,49 @@ const HORSE_MSG = ['沒衝勁,適合內勤','好動適合業務、靈機應變�
 const FLOWER_MSG = ['嚴肅臉臭、異性緣較弱','有人緣、早熟','真有人緣、異性緣不錯','異性緣特別重、適合公關,文才風流','兩極:超有人緣(防濫桃花)或自戀孤芳自賞;雙重人格傾向'];
 const VAULT_MSG = ['錢財守不住、財來財去——再節儉,錢也不是自己的','節儉自己、慷慨別人','善於調度金錢會理財(庫逢沖則難聚財)','很會賺錢但財易分散、借錢不敢要回','極端:「不是皇帝命就是乞丐命」,身強賺盡天下財、身弱散盡天下財'];
 
+// ===== 評語規則 =====
+// 不是另一份文案,是把上面算出來的條件(陰陽、月令十神、身強弱、刑沖合害數量、
+// 十神分群)交叉成一句判讀。條件變,評語跟著變。
+const BRANCH_ELEM = { 子:'水',丑:'土',寅:'木',卯:'木',辰:'土',巳:'火',午:'火',未:'土',申:'金',酉:'金',戌:'土',亥:'水' };
+const TG_GROUP = { 比肩:'比劫',劫財:'比劫',食神:'食傷',傷官:'食傷',正財:'財',偏財:'財',正官:'官殺',七殺:'官殺',正印:'印',偏印:'印' };
+
+// 日主五行看對方五行,落在哪一組十神
+function relation(de, oe) {
+  if (de === oe) return '比劫';
+  if (GEN[oe] === de) return '印';
+  if (GEN[de] === oe) return '食傷';
+  if (KE[de] === oe) return '財';
+  return '官殺';
+}
+
+const R_YINYANG = {
+陽:'日主是陽干,個性外顯、想法直接,喜怒藏不太住——你看到的多半就是他當下真實的狀態,不必猜。',
+陰:'日主是陰干,個性內斂、心思細密,真正的想法通常不會第一時間說出來——要從他做了什麼看,不是從他說了什麼看。'
+};
+const R_STRENGTH = {
+強:'身強把本性放大:主見重、好惡分明,優點跟缺點都比一般人明顯。別人很難改變他,他得自己想通才會轉彎。',
+弱:'身弱把本性壓下去:多半先配合別人、有話悶著不說,壓力大時容易自我懷疑。他缺的是支持,不是要求。'
+};
+const R_MONTH = {
+比劫:'月令與日主同類,內外一致——他表現出來的就是他本人,好懂也好處理;代價是身邊競爭者多、錢財容易被分掉。',
+印:'月令生日主,是被照顧著長大的:重感情也重學習,遇事會先等人幫忙,想得多、動得慢,獨立性弱一些。',
+食傷:'月令洩日主,能量習慣往外流:愛表現、肯付出、點子多,但容易過勞,而且常常講得比做得快。',
+財:'月令為財,務實看成果:對環境有掌控慾,重視實際利益與家庭責任,跟他談空的他會沒耐性。',
+官殺:'月令剋日主,從小在規矩與壓力裡長大:守本分、責任心重,但內心長期緊繃,累了也不太喊。'
+};
+const R_TG = {
+比劫:'比劫最重:重朋友義氣、獨立不受管,錢財容易外流。談合夥或借貸前,先把帳講死對彼此都好。',
+食傷:'食傷最重:才華外露、表現慾強、不耐拘束,敢講也敢做;他聽得進讚美,聽不進命令。',
+財:'財最重:務實看數字,重視物質基礎與實際回報;跟他講夢想,不如直接講方案跟成本。',
+官殺:'官殺最重:守規矩、重名聲,壓力自己扛,活得比別人累;他不是不苦,是不說。',
+印:'印最重:重學習與精神層面,貴人運好但依賴心也重,想得多、落地慢。'
+};
+const R_COMBO = [
+'天干無合,主見強、不太受人左右。好處是不隨波逐流,壞處是勸不太動。',
+'天干一組合,某個面向特別容易被人牽動——合到哪一柱,那個宮位的人講話對他最有份量。',
+'天干多合,人情牽絆重、很難拒絕人;好相處,但容易被推著走。重大決定最好離開人群再想一次。'
+];
+
 function tenGod(dayStem, other) {
   const de = ELEM[dayStem], oe = ELEM[other];
   const same = (YANG.includes(dayStem) === YANG.includes(other));
@@ -294,6 +346,10 @@ async function analyze() {
   const branches = [0,1,2,3].map(i => document.getElementById('b'+i).value);
   const sex = document.getElementById('sex').value;
   const day = stems[2], month = branches[1];
+  const dayElem = ELEM[day];
+  const st = STRENGTH[dayElem][Object.keys(STRENGTH[dayElem]).find(g => g.includes(month))];
+  const monthRole = relation(dayElem, BRANCH_ELEM[month]);   // 月令十神群
+  const yy = YANG.includes(day) ? '陽' : '陰';
   const out = [];
   const sec = (title, items) => {
     if (!items.length) return;
@@ -302,6 +358,7 @@ async function analyze() {
   };
   const md = t => '<div class="md">' + marked.parse(t) + '</div>';
   const tip = (label, t) => '<div class="tips"><span class="lbl">' + label + ':</span>' + t + '</div>';
+  const rem = t => '<div class="remark"><span class="lbl">評語:</span>' + t + '</div>';
 
   // 命盤
   sec('你的命盤', ['<p><span class="tag">時 ' + stems[3] + branches[3] + '</span>' +
@@ -312,23 +369,34 @@ async function analyze() {
 
   // 日主個性(notes/01 原文)
   const D = N.day[day];
-  sec('日主 ' + D.title, [md(D.body), tip('相處要領', DM_TIPS[day])]);
+  sec('日主 ' + D.title, [
+    md(D.body),
+    tip('相處要領', DM_TIPS[day]),
+    rem(R_YINYANG[yy] + R_STRENGTH[st] + '把兩者疊起來看:這是一個「' +
+        (yy === '陽' ? '看得見' : '看不見') + '底牌、' +
+        (st === '強' ? '推不動' : '推得動但會累積不滿') + '」的人。')
+  ]);
 
   // 月支性情(notes/03 原文)
   const M = N.month[month];
   sec('月支 ' + M.title, [
     md(M.body),
     tip('相處之道', MONTH_TIPS[month]),
-    '<p><span class="lbl">先天較弱部位:</span>' + MONTH_HEALTH[month] + '(宜定期健檢,身體問題以就醫為準)</p>'
+    '<p><span class="lbl">先天較弱部位:</span>' + MONTH_HEALTH[month] + '(宜定期健檢,身體問題以就醫為準)</p>',
+    rem('月支是他的「內在情緒底色」,跟日主那層外顯個性不一定同調。' + R_MONTH[monthRole] +
+        (monthRole === '比劫'
+          ? '所以他不太需要你猜——不對勁就是真的不對勁。'
+          : '這一層他多半不會主動講,你得自己看出來。'))
   ]);
 
   // 身強身弱
-  const group = Object.keys(STRENGTH[ELEM[day]]).find(g => g.includes(month));
-  const st = STRENGTH[ELEM[day]][group];
-  sec('身強身弱', ['日主 ' + ELEM[day] + ' 生於 ' + month + ' 月 → <b>身' + st + '</b>。' +
+  sec('身強身弱', ['日主 ' + dayElem + ' 生於 ' + month + ' 月 → <b>身' + st + '</b>。' +
     (st === '強'
       ? '身強者較能承擔財官,一生官妻財子祿機運較佳;走「弱」之年為走運。個性上較獨立不服輸、與人爭取計較、身邊必有競爭者,感情上較容易失戀。'
-      : '身弱者財官反成負擔,「身弱不得任財官」;走「強」之年為走運,宜穩紮穩打、避免過度擴張與投機。')]);
+      : '身弱者財官反成負擔,「身弱不得任財官」;走「強」之年為走運,宜穩紮穩打、避免過度擴張與投機。'),
+    rem(st === '強'
+      ? '這是「自己扛得動」的體質:給他責任跟空間,他會做出成績;但別想用權威壓他,越壓越反。他的問題從來不是不夠強,是不肯低頭、不肯求援。'
+      : '這是「需要隊友」的體質:一個人硬撐會出事,適合有靠山、有制度的環境。別笑他想太多——那是他評估自己撐不撐得住的方式。')]);
 
   // 天干五合(notes/02 原文)+ 多字相同
   const comboItems = [];
@@ -339,20 +407,27 @@ async function analyze() {
         '</span><b>' + N.combo[key].title + '</b></p>' + md(N.combo[key].body));
     }
   }
+  const comboN = comboItems.length;          // 只數五合,不含下面的多字相同
   const stemCount = {};
   stems.forEach(s => stemCount[s] = (stemCount[s] || 0) + 1);
   Object.entries(stemCount).forEach(([s, n]) => {
     if (n >= 3) comboItems.push('天干「' + s + '」出現 ' + n + ' 次:命盤天干多字相同,格局特殊,詳見筆記「天干五合」章。');
   });
-  if (comboItems.length)
+  if (comboN)
     comboItems.push('天干有合者:與人相處有情、能接納他人、異性緣佳;但往往缺乏主見、易隨波逐流。');
-  sec('天干合化', comboItems.length ? comboItems : ['四柱天干無五合:主見較強、較不受人左右。']);
+  else
+    comboItems.push('四柱天干無五合:主見較強、較不受人左右。');
+  comboItems.push(rem(R_COMBO[Math.min(comboN, 2)]));
+  sec('天干合化', comboItems);
 
   // 地支互動 + 宮位六親(notes/05 + notes/06)
   const rel = [];
-  const pair = (i, j, label, text, kind) => {
+  const tally = { 合:0, 沖:0, 害:0, 刑:0 };
+  const hot = [0, 0, 0, 0];                  // 各柱被牽動的次數
+  const pair = (i, j, label, text, kind, showPalace = true) => {
     const pk = PILLAR_NAME[i][0] + PILLAR_NAME[j][0];
-    const palace = kind && PALACE_SIXKIN[kind][pk];
+    const palace = kind && showPalace && PALACE_SIXKIN[kind][pk];
+    if (kind) { tally[kind]++; hot[i]++; hot[j]++; }
     rel.push('<p><span class="tag">' + PILLAR_NAME[i] + '×' + PILLAR_NAME[j] + '(' +
       PALACE[i] + '↔' + PALACE[j] + ')</span><b>' + label + '</b>:' + text +
       (palace ? '<br><span class="lbl">▸ 宮位六親(' + pk + kind + '):</span>' + palace : '') + '</p>');
@@ -376,7 +451,7 @@ async function analyze() {
     }
     if (a === b && SELF_PUNISH[a])
       pair(i, j, '自刑(' + a + a + ')',
-        SELF_PUNISH[a] + ((i === 1 || j === 1) ? '。<b>自刑落在月柱時最難溝通。</b>' : ''));
+        SELF_PUNISH[a] + ((i === 1 || j === 1) ? '。<b>自刑落在月柱時最難溝通。</b>' : ''), '刑', false);
   }
   // 三合/三會
   const bset = branches.join('');
@@ -389,14 +464,46 @@ async function analyze() {
     if ([...k].every(c => bset.includes(c)))
       rel.push('<b>三會 ' + k + '(' + v + ')</b> 力量大於一切;與日主同類則' + (st === '弱' ? '有利(身弱得幫)' : '不利(身強更旺過頭)') + ',成會之年通常特別有事。');
   });
-  sec('地支互動・宮位六親・心理狀態', rel.length ? rel : ['四柱地支間無明顯刑沖合害,個性相對平穩、內在衝突少。']);
+  // 地支評語:看合沖害刑的比重,以及哪一宮被牽動最多
+  const relItems = rel.length ? rel.slice() : ['四柱地支間無明顯刑沖合害,個性相對平穩、內在衝突少。'];
+  const total = tally.合 + tally.沖 + tally.害 + tally.刑;
+  const hotMax = Math.max(...hot);
+  const hotPillars = hot.map((n, i) => n === hotMax ? PILLAR_NAME[i] + '(' + PALACE[i] + ')' : null).filter(Boolean);
+  let relRemark;
+  if (!total) {
+    relRemark = '地支彼此相安,沒有沖也沒有刑害。這種人一生起伏不大、內在衝突少,穩定是他最大的本錢;' +
+      '相對的,推動力也弱,不太會主動掀桌,凡事要別人先開口。';
+  } else {
+    const parts = [];
+    if (tally.沖) parts.push('沖 ' + tally.沖 + ' 組——變動是他的常態,換工作、搬家、關係起落都比別人頻繁,求安穩不如把變動排進計畫裡');
+    if (tally.刑) parts.push('刑 ' + tally.刑 + ' 組——內耗型,事情表面過去了他心裡還在轉,鬱悶多半不會說出口');
+    if (tally.害) parts.push('害 ' + tally.害 + ' 組——問題在心結不在爭吵,關係容易貌合神離、聚少離多');
+    if (tally.合) parts.push('合 ' + tally.合 + ' 組——這幾宮有人幫、相處融洽,但也容易安於現狀、該斷的不斷');
+    relRemark = parts.join(';') + '。';
+    if (hotMax >= 2)
+      relRemark += '被牽動最多的是<b>' + hotPillars.join('、') + '</b>,這一塊是他這輩子最花力氣、也最容易受傷的地方——' +
+        '要理解他,從這裡看比從個性描述看準。';
+    relRemark += (tally.沖 + tally.刑 + tally.害) > tally.合
+      ? '整體偏動盪:他的平靜是撐出來的,不是天生的。'
+      : '整體偏和緩:他有餘裕照顧別人,但也因此容易忽略自己想要什麼。';
+  }
+  relItems.push(rem(relRemark));
+  sec('地支互動・宮位六親・心理狀態', relItems);
 
   // 馬花庫
   const cnt = s => branches.filter(b => s.includes(b)).length;
+  const nH = cnt(HORSE), nF = cnt(FLOWER), nV = cnt(VAULT);
+  const axis = nH > nV ? '衝得出去但存不住——賺錢能力不是問題,留錢才是;錢進來就要有人幫他先鎖起來。'
+             : nV > nH ? '守得住但衝不出去——他不缺穩定,缺的是有人推他一把去試沒把握的事。'
+             : '行動與收斂大致平衡,能跑也能守,是三者裡最不需要旁人操心的配置。';
   sec('四馬・四花・四庫', [
-    '<b>驛馬 ' + cnt(HORSE) + ' 顆</b>(行動力):' + HORSE_MSG[cnt(HORSE)],
-    '<b>桃花 ' + cnt(FLOWER) + ' 顆</b>(人緣異性緣):' + FLOWER_MSG[cnt(FLOWER)],
-    '<b>財庫 ' + cnt(VAULT) + ' 顆</b>(聚財力):' + VAULT_MSG[cnt(VAULT)]
+    '<b>驛馬 ' + nH + ' 顆</b>(行動力):' + HORSE_MSG[nH],
+    '<b>桃花 ' + nF + ' 顆</b>(人緣異性緣):' + FLOWER_MSG[nF],
+    '<b>財庫 ' + nV + ' 顆</b>(聚財力):' + VAULT_MSG[nV],
+    rem('馬 ' + nH + '・花 ' + nF + '・庫 ' + nV + ':' + axis +
+      (nF >= 2 ? '桃花偏重,人際是他的資源也是他的麻煩——很多事成也在人、敗也在人,感情上尤其要看清誰是真心。'
+               : nF === 0 ? '桃花掛零,他不靠人緣吃飯,人際上比較乾淨也比較孤,別期待他長袖善舞。'
+               : '桃花適中,人緣夠用而不氾濫。'))
   ]);
 
   // 十神(notes/10 原文,六親對待只取自己這一柱)
@@ -419,9 +526,80 @@ async function analyze() {
     if (n >= 2) tgItems.push('「' + g + '」出現 ' + n + ' 次:此特質特別突出,優點與缺點都會放大,請對照上述描述加倍留意。');
   });
   tgItems.push('說明:年柱管童年與長上(約1–16歲)、月柱管青年與兄弟朋友(約17–32歲)、時柱管晚年與子女部屬。吉凶還須配合身強身弱與喜忌綜合判斷;此處僅以天干論,地支藏干未計。');
+
+  // 十神評語:先看分群比重,再看與身強弱的搭配
+  const gCount = {};
+  Object.entries(seen).forEach(([g, n]) => {
+    const grp = TG_GROUP[g];
+    gCount[grp] = (gCount[grp] || 0) + n;
+  });
+  const ranked = Object.entries(gCount).sort((a, b) => b[1] - a[1]);
+  const tied = ranked.filter(g => g[1] === ranked[0][1]).map(g => g[0]);   // 並列最多的群
+  const dominant = tied.length === 1;
+  let tgRemark;
+  if (dominant) {
+    tgRemark = R_TG[tied[0]];
+    if (ranked[0][1] >= 2)
+      tgRemark += '而且' + tied[0] + '重複出現,這已經不是特質而是慣性——他大概率一輩子都在這條路上打轉。';
+  } else {
+    tgRemark = '沒有單一主軸:' + tied.join('、') + ' 各佔一角,力量相當。他的樣子會隨場合換——' +
+      '在家、在公司、在朋友圈可能像不同的人,別用單一印象去定義他。分開看:' +
+      tied.map(g => R_TG[g].replace('最重:', ':')).join('');   // 平手時不能說「最重」
+  }
+  // 身強弱 × 主導群的搭配(平手時只要有那一群就算)
+  const has = g => tied.includes(g);
+  if (st === '弱' && (has('財') || has('官殺')))
+    tgRemark += '要提醒的是:身弱又帶' + (has('官殺') ? '官殺' : '財') + ',「身弱不得任財官」——' +
+      '責任跟錢都會變成壓在他身上的東西,他扛得辛苦卻不吭聲。別再加碼給他扛,先幫他減負。';
+  else if (st === '強' && has('比劫'))
+    tgRemark += '身強又見比劫,自我是加倍的:誰的話都聽不太進去,錢財更要立界線;能讓他服的只有事實跟結果。';
+  else if (st === '弱' && has('印'))
+    tgRemark += '身弱印重,靠人習慣了:他不缺想法,缺的是自己動手那一步。多逼一點反而是幫他。';
+  else if (st === '強' && (has('食傷') || has('財')))
+    tgRemark += '身強又帶' + (has('食傷') ? '食傷' : '財') + ',是能扛也能賺的配置:給舞台跟資源,他做得出東西來。';
+  tgItems.push(rem(tgRemark));
   sec('十神特質・六親(以日主 ' + day + ' 論其他天干,' + sex + '命)', tgItems);
 
-  out.push('<p class="disclaimer">以上日主、月支、天干五合、十神為 <a href="eight.html">筆記</a> 原文自動擷取;相處之道為依個性描述另行整理。流年吉凶、合婚等完整論斷請見筆記各章節。</p>');
+  // ===== 尾段:總評 + 如何與他相處(表) =====
+  const godsPresent = [...new Set([0, 1, 3].map(i => tenGod(day, stems[i])))];
+  const SRC = [
+    { 面向: '本性', 依據: '日主 ' + day + ELEM[day] + '(' + yy + '干・身' + st + ')', tips: DM_TIPS[day] },
+    { 面向: '情緒反應', 依據: '月支 ' + month + '(月令' + monthRole + ')', tips: MONTH_TIPS[month] }
+  ].concat(godsPresent.map(g => ({ 面向: '互動模式', 依據: '十神 ' + g, tips: TG_TIPS[g] })));
+
+  // 把既有的相處文字拆成條目,含「千萬/絕對/永遠不要/大忌」的另外挑成地雷
+  const MINE = /千萬|絕對|永遠不要|大忌|最重要的一條/;
+  const rows = SRC.map(s => {
+    const clauses = s.tips.split(/[;;]/).map(c => c.trim().replace(/。$/, '')).filter(Boolean);
+    const mines = clauses.filter(c => MINE.test(c));
+    const rest = clauses.filter(c => !MINE.test(c));
+    return '<tr><td class="src">' + s.面向 + '<br><small>' + s.依據 + '</small></td>' +
+      '<td><ul>' + rest.map(c => '<li>' + c + '</li>').join('') + '</ul></td>' +
+      '<td>' + (mines.length ? '<ul class="mine">' + mines.map(c => '<li>' + c + '</li>').join('') + '</ul>' : '—') + '</td></tr>';
+  }).join('');
+
+  const oneLine = '他是一個' + (yy === '陽' ? '把情緒寫在臉上' : '把情緒收在心裡') +
+    '、' + (st === '強' ? '扛得動也拗得很' : '撐得住但需要人接住') +
+    '的人;' + (monthRole === '官殺' ? '從小在規矩裡長大,' : monthRole === '印' ? '從小被照顧著長大,' :
+      monthRole === '食傷' ? '習慣把能量往外給,' : monthRole === '財' ? '很早就務實看現實,' : '內外一致不太演,') +
+    (dominant ? '主導他的是「' + tied[0] + '」。'
+              : '沒有單一主軸——' + tied.join('、') + ' 同時在拉扯,他在不同場合會是不同的樣子。') +
+    ((tally.沖 + tally.刑 + tally.害) > tally.合
+      ? '命盤動盪面偏多,他的穩定是撐出來的——你看到的平靜,成本比你想的高。'
+      : '命盤相對和緩,他有餘力照顧別人,但常常忘記自己也需要被照顧。');
+
+  out.push('<div class="result-card"><h2>總評・如何與他相處</h2>' +
+    '<p>' + oneLine + '</p>' +
+    '<div class="table-wrap"><table class="fit-table"><thead><tr>' +
+    '<th style="width:9rem">面向</th><th>這樣做他會打開</th><th style="width:30%">地雷(踩到很難救)</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p><span class="lbl">一句話:</span>' +
+    (st === '強' ? '用商量的,不要用命令的;給他結果的責任,不要給他過程的指令。'
+                 : '先給支持再談要求;他說「還好」的時候,通常不好。') + '</p></div>');
+
+  out.push('<p class="disclaimer">以上日主、月支、天干五合、十神為 <a href="eight.html">筆記</a> 原文自動擷取;' +
+    '相處之道與各段評語為依命盤條件(陰陽、月令、身強弱、刑沖合害、十神分群)推導整理,非筆記原文。' +
+    '流年吉凶、合婚等完整論斷請見筆記各章節。</p>');
   res.innerHTML = out.join('');
 }
 

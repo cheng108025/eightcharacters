@@ -74,14 +74,39 @@ const F = new Function(js + '\nreturn {' + EXPORTS.join(',') + '};')();
     '乙庚合化金——仁義之合',            // notes/02 原文
     '<b>身強</b>',                      // 木生亥月
     '▸ 女命六親',                       // notes/09 男女命對照
-    '宮位六親', '相處要領', '相處之道', '▸ 落在'
+    '宮位六親', '相處要領', '相處之道', '▸ 落在',
+    '總評・如何與他相處'                // 尾段相處表
   ].forEach(s => assert(h.includes(s), '輸出缺少:' + s));
   assert(!/▸ 女命六親:<\/span>[^<]*女兒/.test(h), '女命卻用到男命那一欄');
   // 年干庚→七殺、月干乙→劫財、時干己→正財(甲木日主)
   ['七殺', '劫財', '正財'].forEach(g => assert(h.includes('<b>' + g + '</b>'), '十神推算漏了 ' + g));
 
+  // 7. 各段評語與相處表:換幾組命盤(含全同柱、多刑、無刑沖等極端)都要成立
+  const CASES = [
+    ['庚申乙亥甲子己卯', '女'], ['庚申乙亥甲子己卯', '男'],
+    ['甲子甲子甲子甲子', '男'],   // 天干四同、無刑沖合害
+    ['戊辰戊辰戊辰戊辰', '女'],   // 辰辰自刑滿盤
+    ['丙寅辛巳壬申丁亥', '男'],   // 寅巳申三刑 + 六沖 + 天干合
+    ['癸酉丁巳庚辰乙丑', '女']    // 身弱 + 三合金局
+  ];
+  for (const [chart, sex] of CASES) {
+    const c = [...chart];
+    ['s0','b0','s1','b1','s2','b2','s3','b3'].forEach((k, i) => els[k].value = c[i]);
+    els.sex.value = sex;
+    result.innerHTML = '';
+    await F.analyze();
+    const o = result.innerHTML;
+    const label = chart + '(' + sex + '命)';
+    assert(o.includes('總評・如何與他相處'), label + ' 沒有尾段相處表');
+    assert((o.match(/class="remark"/g) || []).length >= 6, label + ' 評語段數不足');
+    assert((o.match(/<tr><td class="src">/g) || []).length >= 3, label + ' 相處表列數不足');
+    assert(!/undefined|NaN|\[object/.test(o), label + ' 輸出有 undefined/NaN');
+    assert(!/<ul><\/ul>/.test(o), label + ' 相處表有空清單');
+  }
+
   console.log('OK  日主', Object.keys(N.day).length, '/ 月支', Object.keys(N.month).length,
               '/ 十神', Object.keys(N.god).length, '/ 五合', Object.keys(N.combo).length,
               '/ 男女命六親', Object.keys(N.sixkin).length, '/ 宮位六親', 4 * PAIRS.length, '條');
-  console.log('    實跑輸出', h.length, '字元、', (h.match(/result-card/g) || []).length, '張卡');
+  console.log('    實跑輸出', h.length, '字元、', (h.match(/result-card/g) || []).length, '張卡;',
+              CASES.length, '組命盤(含全同柱、滿盤自刑、三刑、身弱)評語與相處表皆成立');
 })().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
