@@ -157,11 +157,17 @@ GUA.forEach(g => {
    '本站分析', '參考・易學網論斷', 'eee-learning.com/simple64/' + g.n].forEach(s =>
     assert(html.includes(s), g.name + ' 的版面缺少「' + s + '」'));
   assert(!/undefined|\[object/.test(html), g.name + ' 版面出現 undefined');
-  // 動爻區塊:白話在前、原文在後
-  const yb = F.yaoBlock(g, [0, 5], '本卦');
-  const [t0, w0] = F.splitYao(g.yao[0]);
-  assert(yb.includes('<b>' + t0 + '</b>' + PLAIN[g.n].yao[0]), g.name + ' 動爻的爻題+白話沒接上');
-  assert(yb.indexOf(PLAIN[g.n].yao[0]) < yb.indexOf(w0), g.name + ' 動爻應白話在前、原文在後');
+  // 動爻區塊:全部動爻都要列出,且白話在前、原文在後
+  const moving2 = [0, 2, 5];
+  const bian2 = F.byLines[g.lines.map((v, i) => moving2.includes(i) ? 1 - v : v).join('')];
+  const rule2 = F.readingRule(moving2, g, bian2);
+  const yb = F.yaoBlock(g, bian2, moving2, rule2);
+  moving2.forEach(i => {
+    const [t, w] = F.splitYao(g.yao[i]);
+    assert(yb.includes(PLAIN[g.n].yao[i]), g.name + ' 動爻區漏了第' + (i + 1) + '爻的白話');
+    assert(yb.includes(w), g.name + ' 動爻區漏了第' + (i + 1) + '爻的原文');
+    assert(yb.indexOf(PLAIN[g.n].yao[i]) < yb.indexOf(w), g.name + ' 第' + (i + 1) + '爻應白話在前、原文在後');
+  });
   assert(!/undefined/.test(yb), g.name + ' 動爻區塊出現 undefined');
 });
 assert(F.fullName(GUA[4]) === '水天需', '水天需 的全名組法不對');
@@ -206,3 +212,24 @@ F.TRI.forEach(t => assert.strictEqual(F.triOf(F.TRI_BITS[t]), t, t + ' 的三畫
 const pg = fs.readFileSync(path.join(ROOT, 'iching.html'), 'utf8');
 assert(/id="manrun"/.test(pg) && /id="manrow"/.test(pg), '手動輸入六爻的介面不見了');
 console.log('    驗算欄 64 卦逐步推導皆與資料一致;手動輸入介面就位');
+
+// 13. 跨工具核對:外部排卦網站的三組結果,本卦/變卦/動爻必須算得一樣
+const XCHECK = [
+  { nums: [8,7,7,8,6,8], ben: '升', bian: '井', mv: [4] },
+  { nums: [8,7,6,7,9,8], ben: '困', bian: '恒', mv: [2,4] },
+  { nums: [9,8,6,9,7,8], ben: '隨', bian: '蹇', mv: [0,2,3] }
+];
+XCHECK.forEach((c, k) => {
+  const lines = c.nums.map(v => (v === 7 || v === 9) ? 1 : 0);
+  const moving = c.nums.map((v, i) => (v === 6 || v === 9) ? i : -1).filter(i => i >= 0);
+  const ben = F.byLines[lines.join('')];
+  const bian = F.byLines[lines.map((v, i) => moving.includes(i) ? 1 - v : v).join('')];
+  assert.strictEqual(ben.name, c.ben, '外部核對第' + (k+1) + '組本卦不符:得到 ' + ben.name);
+  assert.strictEqual(bian.name, c.bian, '外部核對第' + (k+1) + '組變卦不符:得到 ' + bian.name);
+  assert.deepStrictEqual(moving, c.mv, '外部核對第' + (k+1) + '組動爻位置不符');
+  // 不管動幾爻,每一條動爻爻辭都要列出來
+  const yb = F.yaoBlock(ben, bian, moving, F.readingRule(moving, ben, bian));
+  moving.forEach(i => assert(yb.includes(F.splitYao(ben.yao[i])[1]),
+    '第' + (k+1) + '組漏列了 ' + ben.name + ' 的第' + (i+1) + '爻爻辭'));
+});
+console.log('    外部排卦工具三組結果核對一致(升→井、困→恒、隨→蹇)');

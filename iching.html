@@ -61,6 +61,8 @@
 .mv { margin:.5rem 0; }
 .mv b { color:#a8322a; margin-right:.4rem; }
 .mv .orig { color:#6b5b43; }
+.mv .main { background:#a8322a; color:#fff; border-radius:3px; font-size:.75em;
+            padding:0 .35rem; margin-right:.4rem; vertical-align:.1em; }
 .yaolist { margin:.4rem 0 0 0; padding:0; list-style:none; }
 .yaolist li { padding:.25rem 0; border-bottom:1px dashed #ece5d5; }
 .yaolist li.hit { background:#fdf3f2; color:#a8322a; font-weight:bold; padding-left:.4rem; }
@@ -254,21 +256,36 @@ function deriveBlock(cast, ben, bian, moving) {
     '</div>';
 }
 
-// 動爻:先白話、後原文(依斷卦規則,可能取自本卦或變卦)
-function yaoBlock(g, idxs, from) {
-  if (!idxs.length) return '';
-  const p = PLAIN[g.n];
-  return '<div class="movbox"><p class="secttl">動爻' +
-    (from ? '（取' + from + ' ' + g.name + ' 的爻辭）' : '') + '</p>' +
-    idxs.map(i => {
-      const [t, w] = splitYao(g.yao[i]);
-      return '<p class="mv"><b>' + t + '</b>' + p.yao[i] + '<br><span class="orig">' + w + '</span></p>';
-    }).join('') +
-    (idxs.extraAll ? g.extra.map(y => {
-      const [t, w] = splitYao(y);
-      return '<p class="mv"><b>' + t + '</b>' + p.extra[0] + '<br><span class="orig">' + w + '</span></p>';
-    }).join('') : '') +
-    '</div>';
+// 一條爻:爻題 + 白話在前、原文在後;主爻加註記
+function yaoLine(g, i, isMain) {
+  const [t, w] = splitYao(g.yao[i]);
+  return '<p class="mv"><b>' + t + '</b>' + (isMain ? '<span class="main">主</span>' : '') +
+    PLAIN[g.n].yao[i] + '<br><span class="orig">' + w + '</span></p>';
+}
+
+// 動爻區:一律列出全部動爻的爻辭(本卦),再照變占之法標出該以哪一條為主。
+// 四、五爻動時變占之法看的是「變卦的不動爻」,另開一段呈現。
+function yaoBlock(ben, bian, moving, rule) {
+  const parts = [];
+  if (moving.length) {
+    const main = rule.use === 'ben' ? rule.focus : [];
+    parts.push('<p class="secttl">動爻　本卦 ' + ben.name + ' 的爻辭（共 ' + moving.length + ' 條）</p>' +
+      moving.map(i => yaoLine(ben, i, main.includes(i))).join(''));
+  }
+  if (rule.use === 'bian' && rule.focus.length) {
+    parts.push('<p class="secttl">變占之法指定　變卦 ' + bian.name + ' 的不動爻</p>' +
+      rule.focus.map(i => yaoLine(bian, i, true)).join(''));
+  }
+  if (rule.extra && ben.extra.length) {
+    const [t, w] = splitYao(ben.extra[0]);
+    parts.push('<p class="secttl">六爻皆動　' + ben.name + ' 的' + t + '</p>' +
+      '<p class="mv"><b>' + t + '</b><span class="main">主</span>' + PLAIN[ben.n].extra[0] +
+      '<br><span class="orig">' + w + '</span></p>');
+  }
+  if (!parts.length) return '';
+  return '<div class="movbox">' + parts.join('') +
+    '<p class="src">「主」是依朱熹《易學啟蒙》變占之法該優先看的那一條;' +
+    '其餘動爻爻辭一併列出供參考(不少排卦工具是全部並看的)。</p></div>';
 }
 
 function showCast() {
@@ -279,9 +296,6 @@ function showCast() {
   const bian = byLines[bianLines.join('')];
   const rule = readingRule(moving, ben, bian);
   const q = document.getElementById('q').value.trim();
-  const readFrom = rule.use === 'bian' ? bian : ben;   // 四、五爻動時要看變卦的不動爻
-  const focus = rule.use === 'both' ? [] : rule.focus.slice();
-  if (rule.extra) focus.extraAll = true;               // 乾坤六爻皆動 → 用九/用六
 
   document.getElementById('result').innerHTML =
     '<div class="panel"><h2>二、卦象與斷卦</h2>' +
@@ -291,7 +305,7 @@ function showCast() {
     deriveBlock(cast, ben, bian, moving) +
     guaBlock(ben, '本卦') +
     (moving.length ? '<p class="arrow">↓ 變為 ↓</p>' + guaBlock(bian, '之卦（變卦）') : '') +
-    yaoBlock(readFrom, focus, rule.use === 'bian' ? '變卦' : '本卦') +
+    yaoBlock(ben, bian, moving, rule) +
     '<p class="disclaimer">卦辭、爻辭、象曰為《周易》原文;白話與「本站分析」四面向為本站自行判讀;' +
       '「參考・易學網論斷」引自易學網,連結可回原文核對。斷卦取爻之法出自傳統變占規則,各家略有出入,僅供參考。</p>' +
     '</div>';
