@@ -63,6 +63,18 @@
 .mv .orig { color:#6b5b43; }
 .mv .main { background:#a8322a; color:#fff; border-radius:3px; font-size:.75em;
             padding:0 .35rem; margin-right:.4rem; vertical-align:.1em; }
+.sum { border:2px solid #c9a86a; }
+.sum h2 { border-left-color:#8a5a2b; }
+.stp { border-left:3px solid #e3dcc9; padding:.1rem 0 .1rem 1rem; margin:.9rem 0; }
+.stp .stt { color:#6b4f2a; font-weight:bold; margin:0 0 .25rem; }
+.stp .stt .no { display:inline-block; background:#c9a86a; color:#fff; border-radius:50%;
+                width:1.6rem; height:1.6rem; line-height:1.6rem; text-align:center;
+                margin-right:.5rem; font-size:.85em; }
+.stp .stt small { color:#8a7a5e; font-weight:normal; }
+.stp .sbd { margin:0; }
+.stp.final { border-left-color:#7a8f66; background:#f2f6f0; border-radius:0 8px 8px 0;
+             padding:.7rem 1rem; }
+.stp.final .stt .no { background:#7a8f66; }
 .yaolist { margin:.4rem 0 0 0; padding:0; list-style:none; }
 .yaolist li { padding:.25rem 0; border-bottom:1px dashed #ece5d5; }
 .yaolist li.hit { background:#fdf3f2; color:#a8322a; font-weight:bold; padding-left:.4rem; }
@@ -264,6 +276,64 @@ function deriveBlock(cast, ben, bian, moving) {
     '</div>';
 }
 
+// ===== 綜合解讀:用三個卦本身的故事串起來,不引入額外術語 =====
+const theme = g => (PLAIN[g.n].intro.match(/卦講(.+?)。/) || ['', PLAIN[g.n].intro])[1];
+
+function summaryBlock(ben, bian, moving, rule, q) {
+  const step = (no, ttl, sub, body) =>
+    '<div class="stp"><p class="stt"><span class="no">' + no + '</span>' + ttl +
+      '　<small>' + sub + '</small></p><p class="sbd">' + body + '</p></div>';
+
+  const out = [];
+  const NO = ['①', '②', '③', '④'];
+  let no = 0;
+  out.push(step(NO[no++], '現在的處境', '本卦　' + ben.name + '（' + fullName(ben) + '）', PLAIN[ben.n].intro));
+
+  if (moving.length) {
+    // 該看哪幾條:依變占之法;三爻動時不取爻,仍把動爻列出來讓人知道變在哪
+    const src = rule.use === 'bian' ? bian : ben;
+    const list = rule.focus.length ? rule.focus : moving;
+    const body = list.map(i => '<b>' + splitYao(src.yao[i])[0] + '</b>　' + PLAIN[src.n].yao[i]).join('<br>');
+    out.push(step(NO[no++], '變化的關鍵',
+      rule.use === 'bian' ? '變卦 ' + bian.name + ' 的不動爻'
+                          : '動爻　' + moving.map(i => splitYao(ben.yao[i])[0]).join('、'),
+      body));
+    out.push(step(NO[no++], '事情的走向', '之卦（變卦）　' + bian.name + '（' + fullName(bian) + '）',
+      PLAIN[bian.n].intro));
+  } else if (rule.extra && ben.extra.length) {
+    out.push(step(NO[no++], '變化的關鍵', ben.name + ' 的' + splitYao(ben.extra[0])[0], PLAIN[ben.n].extra[0]));
+  }
+
+  // ④ 合起來說:把三段接成一句話
+  const bt = theme(ben), xt = theme(bian);
+  let story;
+  if (!moving.length) {
+    story = '六爻都沒動,局面就停在「<b>' + bt + '</b>」這裡。照本卦卦辭看就好——' +
+      '短期之內不會有大的轉折,該守的守、該做的照做。';
+  } else {
+    const useBian = rule.use === 'bian';
+    const src = useBian ? bian : ben;
+    const mainIdx = rule.focus.length ? (useBian ? rule.focus[0] : rule.focus[rule.focus.length - 1]) : null;
+    story = '你現在處在「<b>' + bt + '</b>」的局面。';
+    if (mainIdx !== null) {
+      story += '轉折落在<b>' + splitYao(src.yao[mainIdx])[0] + '</b>——' + PLAIN[src.n].yao[mainIdx];
+    } else {
+      story += moving.length + ' 爻同時在動,牽動的面向不只一處,這時候不看單爻、直接看兩卦本身:' +
+        moving.map(i => splitYao(ben.yao[i])[0]).join('、') + '都在變。';
+    }
+    story += '順著這樣走下去,會走到「<b>' + xt + '</b>」的狀態——' +
+      PLAIN[bian.n].intro.replace(/^.+?卦講.+?。/, '');
+  }
+
+  return '<div class="panel sum"><h2>綜合解讀</h2>' +
+    (q ? '<p><span class="lbl">所問：</span>' + q.replace(/[<>]/g, '') + '</p>' : '') +
+    out.join('') +
+    '<div class="stp final"><p class="stt"><span class="no">' + NO[no] + '</span>合起來說</p>' +
+      '<p class="sbd">' + story + '</p></div>' +
+    '<p class="src">「之卦」與「變卦」是同一個東西,指動爻翻面之後得到的那一卦,本站統一寫成「之卦（變卦）」。' +
+      '以上是把三段各自的卦義接起來的讀法;斷法出自傳統變占規則,各家略有出入。</p></div>';
+}
+
 // 一條爻:爻題 + 白話在前、原文在後;主爻加註記
 function yaoLine(g, i, isMain) {
   const [t, w] = splitYao(g.yao[i]);
@@ -314,6 +384,7 @@ function showCast() {
     guaBlock(ben, '本卦') +
     (moving.length ? '<p class="arrow">↓ 變為 ↓</p>' + guaBlock(bian, '之卦（變卦）') : '') +
     yaoBlock(ben, bian, moving, rule) +
+    summaryBlock(ben, bian, moving, rule, q) +
     '<p class="disclaimer">卦辭、爻辭、象曰為《周易》原文;白話與「本站分析」四面向為本站自行判讀;' +
       '「參考・易學網論斷」引自易學網,連結可回原文核對。斷卦取爻之法出自傳統變占規則,各家略有出入,僅供參考。</p>' +
     '</div>';

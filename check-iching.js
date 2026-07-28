@@ -25,7 +25,7 @@ global.document = {
 };
 
 const F = new Function('GUA', 'PLAIN', js +
-  '\nreturn {byLines,byUpLow,coinToss,isYang,isMoving,readingRule,guaBlock,yaoBlock,fullName,splitYao,deriveBlock,triOf,TRI_BITS,TRI,NAT,SYM,YAO_NO};')(GUA, PLAIN);
+  '\nreturn {byLines,byUpLow,coinToss,isYang,isMoving,readingRule,guaBlock,yaoBlock,summaryBlock,theme,fullName,splitYao,deriveBlock,triOf,TRI_BITS,TRI,NAT,SYM,YAO_NO};')(GUA, PLAIN);
 
 // 1. 六十四卦資料完整
 assert.strictEqual(GUA.length, 64, '不是 64 卦');
@@ -257,3 +257,27 @@ GUA.forEach(g => g.yao.forEach((y, i) =>
 const pg2 = fs.readFileSync(path.join(ROOT, 'iching.html'), 'utf8');
 assert(/id="cmprun"/.test(pg2) && /id="cb"/.test(pg2) && /id="cx"/.test(pg2), '選卦反推的介面不見了');
 console.log('    選卦反推 ' + pairs + ' 組(本卦×變卦)都能還原出唯一六爻且可逆');
+
+// 15. 綜合解讀:每一種動爻數都要產出,且編號連續、三段內容都到齊
+const NOSEQ = ['①', '②', '③', '④'];
+GUA.forEach(g => {
+  for (let m = 0; m <= 6; m++) {
+    const moving = [0,1,2,3,4,5].slice(0, m);
+    const bian = F.byLines[g.lines.map((v, i) => moving.includes(i) ? 1 - v : v).join('')];
+    const rule = F.readingRule(moving, g, bian);
+    const h = F.summaryBlock(g, bian, moving, rule, '');
+    const tag = g.name + '(' + m + '爻動)';
+    assert(h.includes('綜合解讀'), tag + ' 缺綜合解讀標題');
+    assert(h.includes(PLAIN[g.n].intro), tag + ' 缺本卦卦義');
+    assert(h.includes('合起來說'), tag + ' 缺「合起來說」');
+    assert(!/undefined|\[object/.test(h), tag + ' 綜合解讀出現 undefined');
+    if (m > 0) assert(h.includes(PLAIN[bian.n].intro), tag + ' 缺之卦卦義');
+    // 編號必須從 ① 連續不跳號
+    const seq = (h.match(/class="no">(.)/g) || []).map(x => x.slice(-1));
+    assert.deepStrictEqual(seq, NOSEQ.slice(0, seq.length), tag + ' 綜合解讀編號跳號: ' + seq.join(''));
+    assert(seq.length >= 2, tag + ' 綜合解讀段數不足');
+  }
+});
+// 三卦的主題都抽得出來(「X卦講OO。」)
+GUA.forEach(g => assert(/卦講(.+?)。/.test(PLAIN[g.n].intro), g.name + ' 的 intro 抽不出主題'));
+console.log('    綜合解讀 64 卦 × 0~6 爻動 = ' + (64 * 7) + ' 種情境皆正常且編號連續');
