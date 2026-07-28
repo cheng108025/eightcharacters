@@ -1,0 +1,121 @@
+// iching.html 的檢查:資料完整性、起卦→本卦/變卦推算、斷卦取爻規則、速查表。
+// 用法:node check-iching.js
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+
+const ROOT = __dirname;
+const GUA = new Function(fs.readFileSync(path.join(ROOT, 'iching-data.js'), 'utf8') + '\nreturn GUA;')();
+const js = fs.readFileSync(path.join(ROOT, 'iching.html'), 'utf8')
+             .split('<script src="iching-data.js"></script>')[1]
+             .split('<script>')[1].split('</script>')[0];
+
+// ---- 假 DOM,讓頁面 script 能在 node 裡初始化 ----
+const el = () => ({
+  innerHTML: '', textContent: '', value: '', disabled: false, className: '',
+  dataset: {}, classList: { add() {}, remove() {}, contains: () => false },
+  addEventListener(t, f) { (this._h = this._h || {})[t] = f; },
+  appendChild() {}, querySelectorAll: () => [], scrollIntoView() {}, closest: () => null
+});
+const nodes = {};
+global.document = {
+  getElementById: id => nodes[id] || (nodes[id] = el()),
+  createElement: () => el()
+};
+
+const F = new Function('GUA', js + '\nreturn {byLines,byUpLow,coinToss,isYang,isMoving,readingRule,TRI,NAT,SYM,YAO_NO};')(GUA);
+
+// 1. 六十四卦資料完整
+assert.strictEqual(GUA.length, 64, '不是 64 卦');
+GUA.forEach((g, i) => {
+  assert.strictEqual(g.n, i + 1, '卦序不連續於 ' + g.name);
+  assert(g.name && g.sym && g.gua, g.name + ' 欄位缺漏');
+  assert.strictEqual(g.lines.length, 6, g.name + ' 爻數不是 6');
+  assert.strictEqual(g.yao.length, 6, g.name + ' 爻辭不是 6 條');
+  assert(g.note && g.note.length > 10, g.name + ' 缺白話');
+});
+// 乾坤才有用九/用六
+GUA.forEach(g => assert.strictEqual(g.extra.length, (g.n === 1 || g.n === 2) ? 1 : 0, g.name + ' 用九用六異常'));
+
+// 2. 上下卦 → 六爻(由下而上 = 下卦三爻 + 上卦三爻),且 64 種排列不重複
+const BITS = { 乾:'111', 兌:'110', 離:'101', 震:'100', 巽:'011', 坎:'010', 艮:'001', 坤:'000' };
+const seenLines = new Set(), seenUL = new Set();
+GUA.forEach(g => {
+  assert.strictEqual(g.lines.join(''), BITS[g.low] + BITS[g.up], g.name + ' 上下卦與六爻不符');
+  assert(!seenLines.has(g.lines.join('')), '六爻重複:' + g.name);
+  assert(!seenUL.has(g.up + g.low), '上下卦重複:' + g.name);
+  seenLines.add(g.lines.join('')); seenUL.add(g.up + g.low);
+});
+assert.strictEqual(seenLines.size, 64, '六爻組合沒有蓋滿 64 種');
+
+// 3. 爻題與陰陽相符(初九必為陽爻、六二必為陰爻…)
+GUA.forEach(g => g.yao.forEach((y, i) => {
+  const t = y.split('：')[0];
+  assert.strictEqual(t.includes('九'), g.lines[i] === 1, g.name + ' 第' + (i + 1) + '爻「' + t + '」與陰陽不符');
+  const pos = ['初', '二', '三', '四', '五', '上'][i];
+  assert(t.includes(pos), g.name + ' 第' + (i + 1) + '爻「' + t + '」位置不符');
+}));
+
+// 4. 擲錢:只會出現 6/7/8/9,且四種都擲得出來
+const hist = {};
+for (let i = 0; i < 20000; i++) {
+  const c = F.coinToss();
+  assert([6, 7, 8, 9].includes(c.sum), '擲出非法值 ' + c.sum);
+  assert.strictEqual(c.faces.length, 3, '不是三枚銅錢');
+  hist[c.sum] = (hist[c.sum] || 0) + 1;
+}
+[6, 7, 8, 9].forEach(v => assert(hist[v] > 0, '擲不出 ' + v));
+// 三枚銅錢的理論分布 1:3:3:1,給寬鬆區間避免偶發失敗
+assert(hist[7] > hist[6] * 1.8 && hist[8] > hist[9] * 1.8, '擲錢分布不像 1:3:3:1 → ' + JSON.stringify(hist));
+
+// 5. 本卦/變卦:窮舉 64 種卦象 × 64 種動爻組合,都要查得到且變卦正確
+let combos = 0;
+for (const g of GUA) {
+  for (let mask = 0; mask < 64; mask++) {
+    const moving = [0,1,2,3,4,5].filter(i => mask & (1 << i));
+    const bianLines = g.lines.map((v, i) => moving.includes(i) ? (v ? 0 : 1) : v);
+    const bian = F.byLines[bianLines.join('')];
+    assert(bian, g.name + ' 動爻 ' + moving + ' 找不到變卦');
+    // 動爻翻轉、不動爻不變
+    g.lines.forEach((v, i) => assert.strictEqual(bian.lines[i], moving.includes(i) ? 1 - v : v,
+      g.name + ' 變卦第' + (i + 1) + '爻不對'));
+    // 全動的變卦必為錯卦,再全動一次要變回自己
+    if (moving.length === 6) assert.strictEqual(F.byLines[bian.lines.map(v => 1 - v).join('')].n, g.n, g.name + ' 全動不可逆');
+    combos++;
+  }
+}
+assert.strictEqual(combos, 64 * 64, '窮舉數不對');
+
+// 6. 斷卦取爻規則:0~6 動爻都要有結論,且指到的爻在範圍內、與規則相符
+for (let m = 0; m <= 6; m++) {
+  const moving = [0,1,2,3,4,5].slice(0, m);
+  for (const ben of [GUA[0], GUA[1], GUA[10]]) {          // 乾、坤、泰
+    const bianLines = ben.lines.map((v, i) => moving.includes(i) ? (v ? 0 : 1) : v);
+    const r = F.readingRule(moving, ben, F.byLines[bianLines.join('')]);
+    assert(r && r.text && r.text.length > 4, m + ' 動爻沒有斷卦結論');
+    assert(['ben', 'bian', 'both'].includes(r.use), m + ' 動爻 use 值不合法');
+    r.focus.forEach(i => assert(i >= 0 && i < 6, m + ' 動爻 focus 超出範圍'));
+    if (m === 1 || m === 2) assert.deepStrictEqual(r.focus, moving, m + ' 動爻應指向動爻本身');
+    if (m === 4) assert.strictEqual(r.focus.length, 2, '四爻動應指向兩個不動爻');
+    if (m === 5) assert.strictEqual(r.focus.length, 1, '五爻動應指向唯一不動爻');
+    if (m === 6 && ben.n === 1) assert(r.text.includes('用九'), '乾六爻皆動應看用九');
+    if (m === 6 && ben.n === 2) assert(r.text.includes('用六'), '坤六爻皆動應看用六');
+  }
+}
+
+// 7. 速查表:8×8 全部對得到卦,且自然象名稱與卦名相符(乾為天、地天泰…)
+let cells = 0;
+for (const up of F.TRI) for (const low of F.TRI) {
+  const g = F.byUpLow[up + low];
+  assert(g, '速查表缺 上' + up + '下' + low);
+  cells++;
+}
+assert.strictEqual(cells, 64, '速查表不是 64 格');
+assert.strictEqual(F.byUpLow['坤乾'].name, '泰', '地天泰對應錯誤(上下卦可能顛倒)');
+assert.strictEqual(F.byUpLow['乾坤'].name, '否', '天地否對應錯誤');
+assert.strictEqual(F.byUpLow['坎離'].name, '既濟', '水火既濟對應錯誤');
+assert.strictEqual(F.byUpLow['離坎'].name, '未濟', '火水未濟對應錯誤');
+
+console.log('OK  64 卦資料完整、爻題與陰陽相符');
+console.log('    ' + combos + ' 種(卦象×動爻)組合本卦變卦皆正確;斷卦 0~6 動爻規則齊全');
+console.log('    速查表 64 格全對;擲錢分布 ' + JSON.stringify(hist));

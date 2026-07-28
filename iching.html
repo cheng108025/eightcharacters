@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>易經金錢卦・六十四卦速查</title>
+<link rel="stylesheet" href="bootstrap-grid.min.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.panel { background:#fff; border:1px solid #e3dcc9; border-radius:10px; padding:1rem 1.5rem; margin:1rem 0;
+         box-shadow:0 1px 3px rgba(107,79,42,.08); }
+.panel h2 { border-left:5px solid #c9a86a; padding-left:.6rem; color:#6b4f2a; margin-top:0; }
+#q { width:100%; font-family:inherit; font-size:24px; padding:.5rem .8rem; border:1px solid #c9a86a;
+     border-radius:6px; background:#faf8f2; color:#333; }
+.btn { font-size:28px; font-family:inherit; cursor:pointer; background:#c9a86a; color:#fff; border:none;
+       border-radius:10px; padding:.5rem 2rem; margin:.4rem .4rem .4rem 0; }
+.btn:hover { background:#b5763a; }
+.btn.ghost { background:#f6efe0; color:#6b4f2a; border:1px solid #c9a86a; }
+.btn:disabled { background:#ddd; color:#999; cursor:default; border-color:#ddd; }
+
+/* 六爻:由下而上成卦,所以顯示時上爻在最上面 */
+.yaos { display:flex; flex-direction:column-reverse; gap:.45rem; margin:1rem 0; }
+.yao { display:flex; align-items:center; gap:.8rem; }
+.yao .no { width:3.5rem; color:#8a5a2b; text-align:right; flex:0 0 auto; }
+.bar { display:flex; gap:.5rem; width:13rem; flex:0 0 auto; }
+.bar i { height:1.1rem; background:#6b4f2a; border-radius:2px; display:block; }
+.bar.yang i { width:100%; }
+.bar.yin i { width:calc(50% - .25rem); }
+.bar.empty i { background:#e8e2d4; width:100%; }
+.yao.moving .bar i { background:#a8322a; }
+.yao .tagm { color:#a8322a; font-weight:bold; }
+.yao .coins { color:#9c8c6a; }
+
+.pair { display:flex; gap:2rem; flex-wrap:wrap; }
+.pair > div { flex:1; min-width:16rem; }
+.guahead { font-size:1.4em; color:#6b4f2a; }
+.guahead .sym { font-size:2em; line-height:1; vertical-align:-.15em; margin-right:.3rem; }
+.gua-text { background:#f9f5ec; border-left:4px solid #c9a86a; padding:.6rem 1rem; margin:.6rem 0; }
+.note { background:#f2f6f0; border-left:4px solid #7a8f66; padding:.6rem 1rem; margin:.6rem 0; }
+.note .lbl, .gua-text .lbl { font-weight:bold; }
+.note .lbl { color:#4f6b3a; }
+.gua-text .lbl { color:#8a5a2b; }
+.yaolist { margin:.4rem 0 0 0; padding:0; list-style:none; }
+.yaolist li { padding:.25rem 0; border-bottom:1px dashed #ece5d5; }
+.yaolist li.hit { background:#fdf3f2; color:#a8322a; font-weight:bold; padding-left:.4rem; }
+
+.table-wrap { overflow-x:auto; }
+.g64 { border-collapse:collapse; margin:.5rem 0; }
+.g64 th, .g64 td { border:1px solid #e3dcc9; text-align:center; padding:.25rem .35rem; white-space:nowrap; }
+.g64 th { background:#f6efe0; color:#6b4f2a; }
+.g64 td { cursor:pointer; }
+.g64 td:hover { background:#f6efe0; }
+.g64 td.on { background:#c9a86a; color:#fff; }
+.g64 .s { font-size:1.5em; display:block; line-height:1.1; }
+.g64 .nm { font-size:.85em; }
+.koujue { color:#5a4a33; line-height:2; }
+.koujue b { color:#8a5a2b; }
+.back { display:inline-block; margin-bottom:1rem; }
+</style>
+</head>
+<body>
+<div class="container-fluid">
+<div class="row">
+<div class="col-10 offset-1">
+
+<header>
+<h1>易經金錢卦・六十四卦速查</h1>
+<p class="disclaimer">卦辭、爻辭為《周易》原文(公有領域);上下卦速查表與口訣為傳統排列;白話摘要與斷卦提示為本站自行整理之讀書筆記。僅供個人學習與參考,非商業用途、不提供收費服務。</p>
+<a class="back" href="eight.html">← 回筆記首頁</a>
+</header>
+
+<div class="panel">
+<h2>一、金錢卦起卦</h2>
+<p>三枚銅錢擲六次,<b>由下而上</b>成卦。字面(陽)算 3、幕面(陰)算 2,六次的和決定該爻:<br>
+6 老陰(動)、7 少陽、8 少陰、9 老陽(動)。動爻會翻成相反,得出「變卦」。</p>
+<p><label for="q">心中默念想問的事(選填,只存在你的瀏覽器裡):</label>
+<input id="q" placeholder="例如:這份工作該不該接?"></p>
+<p>
+  <button class="btn" id="throw">擲第 1 爻</button>
+  <button class="btn ghost" id="auto">一次擲完</button>
+  <button class="btn ghost" id="reset">重置</button>
+</p>
+<div class="yaos" id="yaos"></div>
+</div>
+
+<div id="result"></div>
+
+<div class="panel">
+<h2>三、六十四卦上下卦速查表</h2>
+<p>上卦對<b>上面橫列</b>、下卦對<b>左邊直行</b>,交叉處就是卦。點格子看卦辭爻辭。</p>
+<div class="table-wrap"><table class="g64" id="g64"></table></div>
+</div>
+
+<div class="panel">
+<h2>四、六十四卦口訣</h2>
+<div class="koujue" id="koujue"></div>
+</div>
+
+</div>
+</div>
+</div>
+<a class="top" href="#" title="回頂部">▲</a>
+
+<script src="iching-data.js"></script>
+<script>
+const TRI = ['乾','兌','離','震','巽','坎','艮','坤'];
+const NAT = { 乾:'天', 兌:'澤', 離:'火', 震:'雷', 巽:'風', 坎:'水', 艮:'山', 坤:'地' };
+const SYM = { 乾:'☰', 兌:'☱', 離:'☲', 震:'☳', 巽:'☴', 坎:'☵', 艮:'☶', 坤:'☷' };
+const YAO_NO = ['初爻','二爻','三爻','四爻','五爻','上爻'];
+const byLines = {};
+GUA.forEach(g => byLines[g.lines.join('')] = g);
+const byUpLow = {};
+GUA.forEach(g => byUpLow[g.up + g.low] = g);
+
+// ===== 起卦狀態:每爻存 6/7/8/9 =====
+let cast = [];
+
+function coinToss() {
+  // 三枚銅錢,字面(陽)3、幕面(陰)2 → 和為 6/7/8/9
+  let sum = 0, faces = [];
+  for (let i = 0; i < 3; i++) {
+    const yang = Math.random() < 0.5;
+    faces.push(yang ? '字' : '幕');
+    sum += yang ? 3 : 2;
+  }
+  return { sum: sum, faces: faces.join('') };
+}
+
+const isYang = v => v === 7 || v === 9;       // 7少陽 9老陽
+const isMoving = v => v === 6 || v === 9;     // 6老陰 9老陽
+const VNAME = { 6:'老陰 ✕', 7:'少陽', 8:'少陰', 9:'老陽 ○' };
+
+function renderYaos() {
+  const box = document.getElementById('yaos');
+  box.innerHTML = '';
+  for (let i = 0; i < 6; i++) {
+    const c = cast[i];
+    const div = document.createElement('div');
+    div.className = 'yao' + (c && isMoving(c.sum) ? ' moving' : '');
+    const cls = !c ? 'empty' : (isYang(c.sum) ? 'yang' : 'yin');
+    div.innerHTML = '<span class="no">' + YAO_NO[i] + '</span>' +
+      '<span class="bar ' + cls + '">' + (cls === 'yin' ? '<i></i><i></i>' : '<i></i>') + '</span>' +
+      (c ? '<span class="coins">' + c.faces + ' = ' + c.sum + '</span> ' +
+           '<span class="' + (isMoving(c.sum) ? 'tagm' : '') + '">' + VNAME[c.sum] + '</span>'
+         : '<span class="coins">—</span>');
+    box.appendChild(div);
+  }
+  document.getElementById('throw').textContent =
+    cast.length >= 6 ? '六爻已成' : '擲第 ' + (cast.length + 1) + ' 爻';
+  document.getElementById('throw').disabled = cast.length >= 6;
+  document.getElementById('auto').disabled = cast.length >= 6;
+}
+
+// ===== 斷卦:動爻幾個決定看哪一段(朱熹《易學啟蒙》變占之法) =====
+function readingRule(moving, ben, bian) {
+  const m = moving.length;
+  const at = i => YAO_NO[i];
+  if (m === 0) return { text: '六爻不動,<b>看本卦卦辭</b>。', focus: [], use: 'ben' };
+  if (m === 1) return { text: '一爻動,<b>看本卦「' + at(moving[0]) + '」的爻辭</b>。', focus: moving, use: 'ben' };
+  if (m === 2) return { text: '二爻動,<b>看本卦這兩爻的爻辭,以上面那爻(' + at(moving[1]) + ')為主</b>。', focus: moving, use: 'ben' };
+  if (m === 3) return { text: '三爻動,<b>本卦與變卦的卦辭合看,以本卦為主</b>。', focus: [], use: 'both' };
+  if (m === 4) {
+    const still = [0,1,2,3,4,5].filter(i => !moving.includes(i));
+    return { text: '四爻動,<b>看變卦不動的兩爻(' + still.map(at).join('、') + '),以下面那爻為主</b>。', focus: still, use: 'bian' };
+  }
+  if (m === 5) {
+    const still = [0,1,2,3,4,5].filter(i => !moving.includes(i));
+    return { text: '五爻動,<b>看變卦唯一不動的那一爻(' + at(still[0]) + ')</b>。', focus: still, use: 'bian' };
+  }
+  if (ben.n === 1) return { text: '乾卦六爻皆動,<b>看「用九」</b>。', focus: [], use: 'ben', extra: true };
+  if (ben.n === 2) return { text: '坤卦六爻皆動,<b>看「用六」</b>。', focus: [], use: 'ben', extra: true };
+  return { text: '六爻皆動,<b>看變卦(' + bian.name + ')的卦辭</b>。', focus: [], use: 'bian' };
+}
+
+function guaBlock(g, title, focus) {
+  return '<div><p class="guahead"><span class="sym">' + g.sym + '</span>' +
+    '第 ' + g.n + ' 卦 <b>' + g.name + '</b>' +
+    '<br><small>' + title + '　' + NAT[g.up] + SYM[g.up] + '上 / ' + NAT[g.low] + SYM[g.low] + '下</small></p>' +
+    '<div class="gua-text"><span class="lbl">卦辭:</span>' + g.gua + '</div>' +
+    '<div class="note"><span class="lbl">白話:</span>' + g.note + '</div>' +
+    '<ul class="yaolist">' +
+      g.yao.map((y, i) => '<li' + (focus.includes(i) ? ' class="hit"' : '') + '>' + y + '</li>').join('') +
+      g.extra.map(y => '<li>' + y + '</li>').join('') +
+    '</ul></div>';
+}
+
+function showCast() {
+  const benLines = cast.map(c => isYang(c.sum) ? 1 : 0);
+  const moving = cast.map((c, i) => isMoving(c.sum) ? i : -1).filter(i => i >= 0);
+  const bianLines = benLines.map((v, i) => moving.includes(i) ? (v ? 0 : 1) : v);
+  const ben = byLines[benLines.join('')];
+  const bian = byLines[bianLines.join('')];
+  const rule = readingRule(moving, ben, bian);
+  const q = document.getElementById('q').value.trim();
+
+  document.getElementById('result').innerHTML =
+    '<div class="panel"><h2>二、卦象與斷卦</h2>' +
+    (q ? '<p><span class="lbl">所問:</span>' + q.replace(/[<>]/g, '') + '</p>' : '') +
+    '<div class="note"><span class="lbl">怎麼看:</span>' + rule.text +
+      (moving.length ? '　動爻:' + moving.map(i => YAO_NO[i]).join('、') : '') + '</div>' +
+    '<div class="pair">' +
+      guaBlock(ben, '本卦(現在的處境)', rule.use === 'bian' ? [] : rule.focus) +
+      (moving.length ? guaBlock(bian, '變卦(事情的走向)', rule.use === 'bian' ? rule.focus : []) : '') +
+    '</div>' +
+    '<p class="disclaimer">卦爻辭為原文,白話為本站整理;斷卦取爻數之法出自傳統變占規則,各家略有出入,僅供參考。</p>' +
+    '</div>';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// 直接查表看某一卦(不經起卦)
+function showGua(g) {
+  document.getElementById('result').innerHTML =
+    '<div class="panel"><h2>查卦:' + g.name + '</h2><div class="pair">' +
+    guaBlock(g, '第 ' + g.n + ' 卦', []) + '</div></div>';
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ===== 事件 =====
+document.getElementById('throw').addEventListener('click', () => {
+  if (cast.length >= 6) return;
+  cast.push(coinToss());
+  renderYaos();
+  if (cast.length === 6) showCast();
+});
+document.getElementById('auto').addEventListener('click', () => {
+  while (cast.length < 6) cast.push(coinToss());
+  renderYaos();
+  showCast();
+});
+document.getElementById('reset').addEventListener('click', () => {
+  cast = [];
+  renderYaos();
+  document.getElementById('result').innerHTML = '';
+});
+
+// ===== 速查表:橫列=上卦、直行=下卦 =====
+(function buildTable() {
+  const t = document.getElementById('g64');
+  let h = '<tr><th></th>' + TRI.map((u, i) => '<th>' + SYM[u] + '<br>' + NAT[u] + (i + 1) + '</th>').join('') + '</tr>';
+  TRI.forEach((low, li) => {
+    h += '<tr><th>' + SYM[low] + '<br>' + NAT[low] + (li + 1) + '</th>';
+    TRI.forEach(up => {
+      const g = byUpLow[up + low];
+      h += '<td data-n="' + g.n + '" title="' + NAT[up] + NAT[low] + g.name + '"><span class="s">' + g.sym + '</span>' +
+           '<span class="nm">' + g.n + '.' + g.name + '</span></td>';
+    });
+    h += '</tr>';
+  });
+  t.innerHTML = h;
+  t.addEventListener('click', e => {
+    const td = e.target.closest('td');
+    if (!td) return;
+    [...t.querySelectorAll('td.on')].forEach(x => x.classList.remove('on'));
+    td.classList.add('on');
+    showGua(GUA[+td.dataset.n - 1]);
+  });
+})();
+
+// ===== 口訣:以八宮為序,每宮八卦 =====
+(function buildKoujue() {
+  document.getElementById('koujue').innerHTML = TRI.map(low => {
+    const row = TRI.map(up => {
+      const g = byUpLow[up + low];
+      return up === low ? '<b>' + low + '為' + NAT[low] + '</b>'
+                        : NAT[up] + NAT[low] + g.name;
+    });
+    return row.join('，') + '；';
+  }).join('<br>');
+})();
+
+renderYaos();
+</script>
+</body>
+</html>
