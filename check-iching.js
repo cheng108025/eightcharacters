@@ -33,6 +33,14 @@ GUA.forEach((g, i) => {
   assert.strictEqual(g.lines.length, 6, g.name + ' 爻數不是 6');
   assert.strictEqual(g.yao.length, 6, g.name + ' 爻辭不是 6 條');
   assert(g.note && g.note.length > 10, g.name + ' 缺白話');
+  assert(g.xiang && g.xiang.length > 5, g.name + ' 缺象曰');
+  // 引用自易學網的論斷:至少諸事/愛情/事業/建議四欄
+  // 內容可以很短(否卦事業欄原文就只有「不順。」),只要求非空
+  ['諸事', '愛情', '事業', '建議'].forEach(k =>
+    assert(g.ref[k] && g.ref[k].trim(), g.name + ' 缺論斷欄「' + k + '」'));
+  // 拆欄要拆乾淨:值裡不該再殘留另一個欄名
+  Object.entries(g.ref).forEach(([k, v]) =>
+    assert(!/(諸事|愛情|事業|財運|建議)：/.test(v), g.name + ' 的「' + k + '」欄還夾著別的欄位'));
 });
 // 乾坤才有用九/用六
 GUA.forEach(g => assert.strictEqual(g.extra.length, (g.n === 1 || g.n === 2) ? 1 : 0, g.name + ' 用九用六異常'));
@@ -116,6 +124,14 @@ assert.strictEqual(F.byUpLow['乾坤'].name, '否', '天地否對應錯誤');
 assert.strictEqual(F.byUpLow['坎離'].name, '既濟', '水火既濟對應錯誤');
 assert.strictEqual(F.byUpLow['離坎'].name, '未濟', '火水未濟對應錯誤');
 
-console.log('OK  64 卦資料完整、爻題與陰陽相符');
+// 8. 引用出處:每卦都要標作者並附回原文連結(該站版權聲明的條件)
+const page = fs.readFileSync(path.join(ROOT, 'iching.html'), 'utf8');
+assert(/易學網《簡易易經六十四卦卦義》/.test(page), '頁面未標示引用出處');
+assert(/eee-learning\.com\/simple64\//.test(page), '頁面未附原文連結');
+assert(/const SRC = n =>/.test(page), '每卦的來源連結函式不見了');
+const dataHead = fs.readFileSync(path.join(ROOT, 'iching-data.js'), 'utf8').slice(0, 1200);
+assert(/易學網/.test(dataHead) && /ctext\.org/.test(dataHead), '資料檔檔頭缺出處標註');
+
+console.log('OK  64 卦資料完整、爻題與陰陽相符、象曰與論斷齊全、出處標註完整');
 console.log('    ' + combos + ' 種(卦象×動爻)組合本卦變卦皆正確;斷卦 0~6 動爻規則齊全');
 console.log('    速查表 64 格全對;擲錢分布 ' + JSON.stringify(hist));

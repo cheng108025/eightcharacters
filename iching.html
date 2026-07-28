@@ -40,6 +40,10 @@
 .note .lbl, .gua-text .lbl { font-weight:bold; }
 .note .lbl { color:#4f6b3a; }
 .gua-text .lbl { color:#8a5a2b; }
+.ref { border-collapse:collapse; width:100%; margin:.6rem 0 .2rem; }
+.ref td { border:1px solid #e3dcc9; padding:.35rem .7rem; vertical-align:top; }
+.ref td.k { width:4.5rem; white-space:nowrap; background:#f6efe0; color:#6b4f2a; font-weight:bold; }
+.src { font-size:.8em; color:#8a7a5e; margin:.2rem 0 .8rem; }
 .yaolist { margin:.4rem 0 0 0; padding:0; list-style:none; }
 .yaolist li { padding:.25rem 0; border-bottom:1px dashed #ece5d5; }
 .yaolist li.hit { background:#fdf3f2; color:#a8322a; font-weight:bold; padding-left:.4rem; }
@@ -65,7 +69,7 @@
 
 <header>
 <h1>易經金錢卦・六十四卦速查</h1>
-<p class="disclaimer">卦辭、爻辭為《周易》原文(公有領域);上下卦速查表與口訣為傳統排列;白話摘要與斷卦提示為本站自行整理之讀書筆記。僅供個人學習與參考,非商業用途、不提供收費服務。</p>
+<p class="disclaimer">卦辭、爻辭、象曰為《周易》原文(公有領域);上下卦速查表與口訣為傳統排列;白話摘要與斷卦提示為本站自行整理。<b>諸事/愛情/事業/建議等論斷引自易學網《簡易易經六十四卦卦義》(Jack 著)</b>,依該站版權聲明供非商業用途之合理引用,每一卦均標示出處並附原文連結。本站僅供個人學習與參考,非商業用途、不提供收費服務。</p>
 <a class="back" href="eight.html">← 回筆記首頁</a>
 </header>
 
@@ -172,12 +176,20 @@ function readingRule(moving, ben, bian) {
   return { text: '六爻皆動,<b>看變卦(' + bian.name + ')的卦辭</b>。', focus: [], use: 'bian' };
 }
 
+const SRC = n => 'https://www.eee-learning.com/simple64/' + n;
+
 function guaBlock(g, title, focus) {
+  const ref = Object.entries(g.ref)
+    .map(([k, v]) => '<tr><td class="k">' + k + '</td><td>' + v + '</td></tr>').join('');
   return '<div><p class="guahead"><span class="sym">' + g.sym + '</span>' +
     '第 ' + g.n + ' 卦 <b>' + g.name + '</b>' +
     '<br><small>' + title + '　' + NAT[g.up] + SYM[g.up] + '上 / ' + NAT[g.low] + SYM[g.low] + '下</small></p>' +
-    '<div class="gua-text"><span class="lbl">卦辭:</span>' + g.gua + '</div>' +
-    '<div class="note"><span class="lbl">白話:</span>' + g.note + '</div>' +
+    '<div class="gua-text"><span class="lbl">卦辭:</span>' + g.gua +
+      '<br><span class="lbl">象曰:</span>' + g.xiang + '</div>' +
+    '<div class="note"><span class="lbl">白話(本站):</span>' + g.note + '</div>' +
+    '<table class="ref"><tbody>' + ref + '</tbody></table>' +
+    '<p class="src">上表引自易學網《簡易易經六十四卦卦義》(Jack 著)，' +
+      '<a href="' + SRC(g.n) + '" target="_blank" rel="noopener">原文與完整卦義 →</a></p>' +
     '<ul class="yaolist">' +
       g.yao.map((y, i) => '<li' + (focus.includes(i) ? ' class="hit"' : '') + '>' + y + '</li>').join('') +
       g.extra.map(y => '<li>' + y + '</li>').join('') +
