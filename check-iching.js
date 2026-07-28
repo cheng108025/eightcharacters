@@ -233,3 +233,27 @@ XCHECK.forEach((c, k) => {
     '第' + (k+1) + '組漏列了 ' + ben.name + ' 的第' + (i+1) + '爻爻辭'));
 });
 console.log('    外部排卦工具三組結果核對一致(升→井、困→恒、隨→蹇)');
+
+// 14. 選卦反推:任意本卦×變卦都能反推出唯一的六個數字,且再算一次要回到原點
+let pairs = 0;
+for (const b of GUA) for (const x of GUA) {
+  const cast = b.lines.map((v, i) => {
+    const moves = v !== x.lines[i];
+    return { sum: v ? (moves ? 9 : 7) : (moves ? 6 : 8) };
+  });
+  cast.forEach(c => assert([6,7,8,9].includes(c.sum), '反推出非法值'));
+  const bl = cast.map(c => F.isYang(c.sum) ? 1 : 0);
+  const mv = cast.map((c, i) => F.isMoving(c.sum) ? i : -1).filter(i => i >= 0);
+  assert.strictEqual(F.byLines[bl.join('')].n, b.n, b.name + '→' + x.name + ' 反推後本卦變了');
+  const back = F.byLines[bl.map((v, i) => mv.includes(i) ? 1 - v : v).join('')];
+  assert.strictEqual(back.n, x.n, b.name + '→' + x.name + ' 反推後變卦不對');
+  pairs++;
+}
+assert.strictEqual(pairs, 64 * 64, '選卦反推穮舉數不對');
+// 爆題規則:「九」=陽、「六」=陰,這是使用者用來看老少的依據
+GUA.forEach(g => g.yao.forEach((y, i) =>
+  assert.strictEqual(y.split('：')[0].includes('九'), g.lines[i] === 1,
+    g.name + ' 第' + (i+1) + '爻的爻題與陰陽不符,使用者會推錯')));
+const pg2 = fs.readFileSync(path.join(ROOT, 'iching.html'), 'utf8');
+assert(/id="cmprun"/.test(pg2) && /id="cb"/.test(pg2) && /id="cx"/.test(pg2), '選卦反推的介面不見了');
+console.log('    選卦反推 ' + pairs + ' 組(本卦×變卦)都能還原出唯一六爻且可逆');

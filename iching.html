@@ -106,9 +106,17 @@
 <div class="yaos" id="yaos"></div>
 
 <details class="manual">
-<summary>手動輸入六爻(核對用)</summary>
-<p>把別的排卦工具或書上的結果填進來,看這裡算出的本卦、變卦、動爻是否一致。
-由下而上依序填:<b>6</b> 老陰(動)、<b>7</b> 少陽、<b>8</b> 少陰、<b>9</b> 老陽(動)。</p>
+<summary>核對別的排卦工具(兩種輸入方式)</summary>
+
+<p><b>方式一・直接選卦(最省事)</b>　別的網站通常只告訴你「本卦」與「之卦(變卦)」,
+選進來就會自動反推動爻與六爻數字。變卦選成跟本卦一樣,代表六爻不動。</p>
+<p>本卦 <select id="cb"></select>　變卦 <select id="cx"></select>
+　<button class="btn ghost" id="cmprun">用這兩卦反推</button></p>
+
+<p style="margin-top:1rem"><b>方式二・填六個數字</b>　由下而上依序填:
+<b>6</b> 老陰(動)、<b>7</b> 少陽、<b>8</b> 少陰、<b>9</b> 老陽(動)。<br>
+<small>怎麼看出老少:動爻的爻題寫「九」就是陽動(9)、寫「六」就是陰動(6);
+沒動的爻,連線 ▬▬ 是少陽(7)、斷線 ▬ ▬ 是少陰(8)。</small></p>
 <div id="manrow"></div>
 <button class="btn ghost" id="manrun">用這六爻起卦</button>
 </details>
@@ -359,6 +367,22 @@ document.getElementById('reset').addEventListener('click', () => {
     '</select></label>').join('');
   document.getElementById('manrun').addEventListener('click', () => {
     cast = YAO_NO.map((_, i) => ({ sum: +document.getElementById('m' + i).value, faces: '手動' }));
+    renderYaos();
+    showCast();
+  });
+
+  // 方式一:兩卦相異的爻就是動爻,再依陰陽定 6/7/8/9
+  const opts = GUA.map(g => '<option value="' + g.n + '">' + g.n + '. ' +
+    (g.up === g.low ? g.up + '為' + NAT[g.up] : NAT[g.up] + NAT[g.low] + g.name) + '</option>').join('');
+  document.getElementById('cb').innerHTML = opts;
+  document.getElementById('cx').innerHTML = opts;
+  document.getElementById('cmprun').addEventListener('click', () => {
+    const b = GUA[+document.getElementById('cb').value - 1];
+    const x = GUA[+document.getElementById('cx').value - 1];
+    cast = b.lines.map((v, i) => {
+      const moves = v !== x.lines[i];
+      return { sum: v ? (moves ? 9 : 7) : (moves ? 6 : 8), faces: '選卦' };
+    });
     renderYaos();
     showCast();
   });
