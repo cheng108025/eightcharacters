@@ -6,8 +6,9 @@ const assert = require('assert');
 
 const ROOT = __dirname;
 const GUA = new Function(fs.readFileSync(path.join(ROOT, 'iching-data.js'), 'utf8') + '\nreturn GUA;')();
+const PLAIN = new Function(fs.readFileSync(path.join(ROOT, 'iching-plain.js'), 'utf8') + '\nreturn PLAIN;')();
 const js = fs.readFileSync(path.join(ROOT, 'iching.html'), 'utf8')
-             .split('<script src="iching-data.js"></script>')[1]
+             .split('<script src="iching-plain.js"></script>')[1]
              .split('<script>')[1].split('</script>')[0];
 
 // ---- 假 DOM,讓頁面 script 能在 node 裡初始化 ----
@@ -23,7 +24,8 @@ global.document = {
   createElement: () => el()
 };
 
-const F = new Function('GUA', js + '\nreturn {byLines,byUpLow,coinToss,isYang,isMoving,readingRule,TRI,NAT,SYM,YAO_NO};')(GUA);
+const F = new Function('GUA', 'PLAIN', js +
+  '\nreturn {byLines,byUpLow,coinToss,isYang,isMoving,readingRule,guaBlock,yaoBlock,fullName,splitYao,TRI,NAT,SYM,YAO_NO};')(GUA, PLAIN);
 
 // 1. 六十四卦資料完整
 assert.strictEqual(GUA.length, 64, '不是 64 卦');
@@ -132,6 +134,40 @@ assert(/const SRC = n =>/.test(page), '每卦的來源連結函式不見了');
 const dataHead = fs.readFileSync(path.join(ROOT, 'iching-data.js'), 'utf8').slice(0, 1200);
 assert(/易學網/.test(dataHead) && /ctext\.org/.test(dataHead), '資料檔檔頭缺出處標註');
 
+// 9. 本站白話與四面向分析:64 卦全齊,爻白話對得上爻辭條數
+GUA.forEach(g => {
+  const p = PLAIN[g.n];
+  assert(p, g.name + ' 缺白話資料');
+  ['intro', 'gua', '諸事', '愛情', '事業', '建議'].forEach(k =>
+    assert(p[k] && p[k].trim(), g.name + ' 白話缺「' + k + '」'));
+  assert(p.intro.startsWith(g.name), g.name + ' 的 intro 開頭不是卦名');
+  assert(p.yao.length === 6, g.name + ' 爻白話不是 6 條');
+  assert(p.extra.length === g.extra.length, g.name + ' 用九用六白話數量不符');
+  // 白話不該混進原文的爻題,也不該有非漢字混入
+  p.yao.forEach((w, i) => {
+    assert(!/^(初|六|九|上|用)[九六二三四五]?：/.test(w), g.name + ' 第' + (i + 1) + '爻白話夾了爻題');
+    assert(!/[가-힯぀-ヿ]/.test(w), g.name + ' 第' + (i + 1) + '爻白話混入非漢字');
+  });
+});
+
+// 10. 版面:本卦/之卦區塊與動爻區塊都要照格式產出,且不出現 undefined
+GUA.forEach(g => {
+  const html = F.guaBlock(g, '本卦');
+  ['本卦：' + g.name, '（' + F.fullName(g) + '）', '卦辭：', '白話：', '象曰：',
+   '本站分析', '參考・易學網論斷', 'eee-learning.com/simple64/' + g.n].forEach(s =>
+    assert(html.includes(s), g.name + ' 的版面缺少「' + s + '」'));
+  assert(!/undefined|\[object/.test(html), g.name + ' 版面出現 undefined');
+  // 動爻區塊:白話在前、原文在後
+  const yb = F.yaoBlock(g, [0, 5], '本卦');
+  const [t0, w0] = F.splitYao(g.yao[0]);
+  assert(yb.includes('<b>' + t0 + '</b>' + PLAIN[g.n].yao[0]), g.name + ' 動爻的爻題+白話沒接上');
+  assert(yb.indexOf(PLAIN[g.n].yao[0]) < yb.indexOf(w0), g.name + ' 動爻應白話在前、原文在後');
+  assert(!/undefined/.test(yb), g.name + ' 動爻區塊出現 undefined');
+});
+assert(F.fullName(GUA[4]) === '水天需', '水天需 的全名組法不對');
+assert(F.fullName(GUA[0]) === '乾為天', '乾為天 的全名組法不對');
+
 console.log('OK  64 卦資料完整、爻題與陰陽相符、象曰與論斷齊全、出處標註完整');
+console.log('    64 卦白話(卦辭+384 爻)與四面向分析齊全;本卦/之卦/動爻版面全數產出正常');
 console.log('    ' + combos + ' 種(卦象×動爻)組合本卦變卦皆正確;斷卦 0~6 動爻規則齊全');
 console.log('    速查表 64 格全對;擲錢分布 ' + JSON.stringify(hist));

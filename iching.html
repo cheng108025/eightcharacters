@@ -40,10 +40,19 @@
 .note .lbl, .gua-text .lbl { font-weight:bold; }
 .note .lbl { color:#4f6b3a; }
 .gua-text .lbl { color:#8a5a2b; }
-.ref { border-collapse:collapse; width:100%; margin:.6rem 0 .2rem; }
-.ref td { border:1px solid #e3dcc9; padding:.35rem .7rem; vertical-align:top; }
-.ref td.k { width:4.5rem; white-space:nowrap; background:#f6efe0; color:#6b4f2a; font-weight:bold; }
-.src { font-size:.8em; color:#8a7a5e; margin:.2rem 0 .8rem; }
+.guacard { border:1px solid #e3dcc9; border-radius:8px; padding:.8rem 1.2rem; margin:.6rem 0; background:#fffdf8; }
+.guacard .intro { background:#f2f6f0; border-left:4px solid #7a8f66; padding:.6rem 1rem; margin:.6rem 0; }
+.secttl { color:#6b4f2a; font-weight:bold; margin:.9rem 0 .2rem; border-bottom:1px solid #e3dcc9; }
+.fit { border-collapse:collapse; width:100%; margin:.3rem 0; }
+.fit td { border:1px solid #e3dcc9; padding:.35rem .7rem; vertical-align:top; }
+.fit td.k { width:4.5rem; white-space:nowrap; background:#f6efe0; color:#6b4f2a; font-weight:bold; }
+.src { font-size:.8em; color:#8a7a5e; margin:.2rem 0 .4rem; }
+.arrow { text-align:center; color:#a8322a; font-weight:bold; margin:.6rem 0; letter-spacing:.3em; }
+.movbox { border:1px solid #e0c5c1; border-radius:8px; background:#fdf7f6; padding:.6rem 1.2rem; margin:.8rem 0; }
+.movbox .secttl { color:#a8322a; border-bottom-color:#e0c5c1; margin-top:.3rem; }
+.mv { margin:.5rem 0; }
+.mv b { color:#a8322a; margin-right:.4rem; }
+.mv .orig { color:#6b5b43; }
 .yaolist { margin:.4rem 0 0 0; padding:0; list-style:none; }
 .yaolist li { padding:.25rem 0; border-bottom:1px dashed #ece5d5; }
 .yaolist li.hit { background:#fdf3f2; color:#a8322a; font-weight:bold; padding-left:.4rem; }
@@ -106,6 +115,7 @@
 <a class="top" href="#" title="回頂部">▲</a>
 
 <script src="iching-data.js"></script>
+<script src="iching-plain.js"></script>
 <script>
 const TRI = ['乾','兌','離','震','巽','坎','艮','坤'];
 const NAT = { 乾:'天', 兌:'澤', 離:'火', 震:'雷', 巽:'風', 坎:'水', 艮:'山', 坤:'地' };
@@ -177,23 +187,45 @@ function readingRule(moving, ben, bian) {
 }
 
 const SRC = n => 'https://www.eee-learning.com/simple64/' + n;
+// 乾兌離… 同卦稱「乾為天」,否則「上卦自然象+下卦自然象+卦名」,如 水天需
+const fullName = g => g.up === g.low ? g.up + '為' + NAT[g.up] : NAT[g.up] + NAT[g.low] + g.name;
+const splitYao = s => { const i = s.indexOf('：'); return [s.slice(0, i), s.slice(i + 1)]; };
+const row = (k, v) => '<tr><td class="k">' + k + '</td><td>' + v + '</td></tr>';
 
-function guaBlock(g, title, focus) {
-  const ref = Object.entries(g.ref)
-    .map(([k, v]) => '<tr><td class="k">' + k + '</td><td>' + v + '</td></tr>').join('');
-  return '<div><p class="guahead"><span class="sym">' + g.sym + '</span>' +
-    '第 ' + g.n + ' 卦 <b>' + g.name + '</b>' +
-    '<br><small>' + title + '　' + NAT[g.up] + SYM[g.up] + '上 / ' + NAT[g.low] + SYM[g.low] + '下</small></p>' +
-    '<div class="gua-text"><span class="lbl">卦辭:</span>' + g.gua +
-      '<br><span class="lbl">象曰:</span>' + g.xiang + '</div>' +
-    '<div class="note"><span class="lbl">白話(本站):</span>' + g.note + '</div>' +
-    '<table class="ref"><tbody>' + ref + '</tbody></table>' +
-    '<p class="src">上表引自易學網《簡易易經六十四卦卦義》(Jack 著)，' +
-      '<a href="' + SRC(g.n) + '" target="_blank" rel="noopener">原文與完整卦義 →</a></p>' +
-    '<ul class="yaolist">' +
-      g.yao.map((y, i) => '<li' + (focus.includes(i) ? ' class="hit"' : '') + '>' + y + '</li>').join('') +
-      g.extra.map(y => '<li>' + y + '</li>').join('') +
-    '</ul></div>';
+function guaBlock(g, label) {
+  const p = PLAIN[g.n];
+  const mine = ['諸事', '愛情', '事業', '建議'].map(k => row(k, p[k])).join('');
+  const ref = Object.entries(g.ref).map(([k, v]) => row(k, v)).join('');
+  return '<div class="guacard">' +
+    '<p class="guahead"><span class="sym">' + g.sym + '</span><b>' + label + '：' + g.name + '</b>' +
+      '（' + fullName(g) + '）　<small>第 ' + g.n + ' 卦　' +
+      NAT[g.up] + SYM[g.up] + '上 / ' + NAT[g.low] + SYM[g.low] + '下</small></p>' +
+    '<p class="intro">' + p.intro + '</p>' +
+    '<div class="gua-text"><span class="lbl">卦辭：</span>' + g.gua +
+      '<br><span class="lbl">白話：</span>' + p.gua +
+      '<br><span class="lbl">象曰：</span>' + g.xiang + '</div>' +
+    '<p class="secttl">本站分析</p><table class="fit"><tbody>' + mine + '</tbody></table>' +
+    '<p class="secttl">參考・易學網論斷</p><table class="fit"><tbody>' + ref + '</tbody></table>' +
+    '<p class="src">引自易學網《簡易易經六十四卦卦義》(Jack 著)　' +
+      '<a href="' + SRC(g.n) + '" target="_blank" rel="noopener">前往原文核對 →</a></p>' +
+    '</div>';
+}
+
+// 動爻:先白話、後原文(依斷卦規則,可能取自本卦或變卦)
+function yaoBlock(g, idxs, from) {
+  if (!idxs.length) return '';
+  const p = PLAIN[g.n];
+  return '<div class="movbox"><p class="secttl">動爻' +
+    (from ? '（取' + from + ' ' + g.name + ' 的爻辭）' : '') + '</p>' +
+    idxs.map(i => {
+      const [t, w] = splitYao(g.yao[i]);
+      return '<p class="mv"><b>' + t + '</b>' + p.yao[i] + '<br><span class="orig">' + w + '</span></p>';
+    }).join('') +
+    (idxs.extraAll ? g.extra.map(y => {
+      const [t, w] = splitYao(y);
+      return '<p class="mv"><b>' + t + '</b>' + p.extra[0] + '<br><span class="orig">' + w + '</span></p>';
+    }).join('') : '') +
+    '</div>';
 }
 
 function showCast() {
@@ -204,17 +236,20 @@ function showCast() {
   const bian = byLines[bianLines.join('')];
   const rule = readingRule(moving, ben, bian);
   const q = document.getElementById('q').value.trim();
+  const readFrom = rule.use === 'bian' ? bian : ben;   // 四、五爻動時要看變卦的不動爻
+  const focus = rule.use === 'both' ? [] : rule.focus.slice();
+  if (rule.extra) focus.extraAll = true;               // 乾坤六爻皆動 → 用九/用六
 
   document.getElementById('result').innerHTML =
     '<div class="panel"><h2>二、卦象與斷卦</h2>' +
     (q ? '<p><span class="lbl">所問:</span>' + q.replace(/[<>]/g, '') + '</p>' : '') +
     '<div class="note"><span class="lbl">怎麼看:</span>' + rule.text +
       (moving.length ? '　動爻:' + moving.map(i => YAO_NO[i]).join('、') : '') + '</div>' +
-    '<div class="pair">' +
-      guaBlock(ben, '本卦(現在的處境)', rule.use === 'bian' ? [] : rule.focus) +
-      (moving.length ? guaBlock(bian, '變卦(事情的走向)', rule.use === 'bian' ? rule.focus : []) : '') +
-    '</div>' +
-    '<p class="disclaimer">卦爻辭為原文,白話為本站整理;斷卦取爻數之法出自傳統變占規則,各家略有出入,僅供參考。</p>' +
+    guaBlock(ben, '本卦') +
+    (moving.length ? '<p class="arrow">↓ 變為 ↓</p>' + guaBlock(bian, '之卦（變卦）') : '') +
+    yaoBlock(readFrom, focus, rule.use === 'bian' ? '變卦' : '本卦') +
+    '<p class="disclaimer">卦辭、爻辭、象曰為《周易》原文;白話與「本站分析」四面向為本站自行判讀;' +
+      '「參考・易學網論斷」引自易學網,連結可回原文核對。斷卦取爻之法出自傳統變占規則,各家略有出入,僅供參考。</p>' +
     '</div>';
   document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -222,8 +257,20 @@ function showCast() {
 // 直接查表看某一卦(不經起卦)
 function showGua(g) {
   document.getElementById('result').innerHTML =
-    '<div class="panel"><h2>查卦:' + g.name + '</h2><div class="pair">' +
-    guaBlock(g, '第 ' + g.n + ' 卦', []) + '</div></div>';
+    '<div class="panel"><h2>查卦：' + fullName(g) + '</h2>' +
+    guaBlock(g, '本卦') +
+    '<div class="movbox"><p class="secttl">六爻爻辭</p>' +
+      g.yao.map((y, i) => {
+        const [t, w] = splitYao(y);
+        return '<p class="mv"><b>' + t + '</b>' + PLAIN[g.n].yao[i] +
+               '<br><span class="orig">' + w + '</span></p>';
+      }).join('') +
+      g.extra.map((y, i) => {
+        const [t, w] = splitYao(y);
+        return '<p class="mv"><b>' + t + '</b>' + PLAIN[g.n].extra[i] +
+               '<br><span class="orig">' + w + '</span></p>';
+      }).join('') +
+    '</div></div>';
   document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
