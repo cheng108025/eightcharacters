@@ -171,3 +171,18 @@ console.log('OK  64 卦資料完整、爻題與陰陽相符、象曰與論斷齊
 console.log('    64 卦白話(卦辭+384 爻)與四面向分析齊全;本卦/之卦/動爻版面全數產出正常');
 console.log('    ' + combos + ' 種(卦象×動爻)組合本卦變卦皆正確;斷卦 0~6 動爻規則齊全');
 console.log('    速查表 64 格全對;擲錢分布 ' + JSON.stringify(hist));
+
+// 11. 校對表:64 卦全展開,每列都要有原文與白話,且每卦附回易學網連結
+const vjs = fs.readFileSync(path.join(ROOT, 'iching-verify.html'), 'utf8')
+              .split('<script src="iching-plain.js"></script>')[1].split('<script>')[1].split('</script>')[0];
+const vnodes = {};
+global.document.getElementById = id => vnodes[id] || (vnodes[id] = { innerHTML: '' });
+new Function('GUA', 'PLAIN', vjs)(GUA, PLAIN);
+const vh = vnodes.all.innerHTML;
+assert.strictEqual((vh.match(/class="gbox"/g) || []).length, 64, '校對表卦數不是 64');
+// 每卦 8 列(卦辭+象曰+六爻),乾坤各多一列用九用六
+assert.strictEqual((vh.match(/<td class="pos">/g) || []).length, 64 * 8 + 2, '校對表列數不對');
+assert.strictEqual((vh.match(/eee-learning\.com\/simple64\//g) || []).length, 64, '校對表缺原文連結');
+assert(!/undefined/.test(vh), '校對表出現 undefined');
+GUA.forEach(g => assert(vh.includes('id="g' + g.n + '"'), g.name + ' 在校對表沒有錨點'));
+console.log('    校對表 64 卦 × ' + ((64 * 8 + 2)) + ' 列原文/白話並列,每卦附原文連結');

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>六十四卦校對表</title>
+<link rel="stylesheet" href="bootstrap-grid.min.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.jump { background:#fff; border:1px solid #e3dcc9; border-radius:10px; padding:.6rem 1rem; margin:1rem 0;
+        position:sticky; top:0; z-index:5; box-shadow:0 2px 6px rgba(107,79,42,.12); }
+.jump a { display:inline-block; padding:.1rem .45rem; margin:.1rem; color:#6b4f2a; text-decoration:none;
+          border:1px solid #e3dcc9; border-radius:4px; font-size:.85em; }
+.jump a:hover { background:#c9a86a; color:#fff; }
+.gbox { background:#fff; border:1px solid #e3dcc9; border-radius:10px; margin:1.2rem 0; padding:.8rem 1.2rem; }
+.gbox h2 { color:#6b4f2a; border-left:5px solid #c9a86a; padding-left:.6rem; margin:.2rem 0 .6rem; }
+.gbox h2 .sym { font-size:1.6em; vertical-align:-.12em; margin-right:.3rem; }
+.gbox h2 a { font-size:.5em; font-weight:normal; margin-left:.8rem; }
+.table-wrap { overflow-x:auto; }
+.cmp { border-collapse:collapse; width:100%; min-width:44rem; }
+.cmp th, .cmp td { border:1px solid #e3dcc9; padding:.4rem .7rem; vertical-align:top; text-align:left; }
+.cmp th { background:#f6efe0; color:#6b4f2a; white-space:nowrap; }
+.cmp td.pos { white-space:nowrap; color:#8a5a2b; font-weight:bold; width:4rem; }
+.cmp td.orig { width:38%; color:#4a3c28; }
+.cmp td.mine { background:#f7faf5; }
+.cmp tr.guarow td { background:#fdf7ee; }
+.cmp tr.guarow td.mine { background:#f2f6f0; }
+.four { border-collapse:collapse; width:100%; margin:.6rem 0 0; }
+.four th, .four td { border:1px solid #e3dcc9; padding:.4rem .7rem; vertical-align:top; text-align:left; }
+.four th { background:#f6efe0; color:#6b4f2a; white-space:nowrap; width:4.5rem; }
+.four td.mine { background:#f7faf5; width:46%; }
+.four thead th { text-align:center; }
+.hd { color:#6b4f2a; font-weight:bold; margin:.8rem 0 .2rem; }
+.back { display:inline-block; margin-bottom:1rem; }
+@media print { .jump { display:none } .gbox { page-break-inside:avoid } }
+</style>
+</head>
+<body>
+<div class="container-fluid">
+<div class="row">
+<div class="col-10 offset-1">
+
+<header>
+<h1>六十四卦校對表</h1>
+<p class="disclaimer">把《周易》原文、本站白話與易學網論斷三者並排,方便逐條核對。
+左欄「原文」為公有領域古籍(取自 ctext.org);中欄白話與四面向分析為本站自行撰寫,<b>是詮釋、非定論</b>;
+右欄引自易學網《簡易易經六十四卦卦義》(Jack 著),每卦標題旁附原文連結可直接過去對照。
+發現本站白話有誤或有更好的說法,以原文與各家注疏為準。</p>
+<a class="back" href="iching.html">← 回易經金錢卦</a>　<a class="back" href="eight.html">回筆記首頁</a>
+</header>
+
+<div class="jump" id="jump"></div>
+<div id="all"></div>
+
+</div>
+</div>
+</div>
+<a class="top" href="#" title="回頂部">▲</a>
+
+<script src="iching-data.js"></script>
+<script src="iching-plain.js"></script>
+<script>
+const NAT = { 乾:'天', 兌:'澤', 離:'火', 震:'雷', 巽:'風', 坎:'水', 艮:'山', 坤:'地' };
+const SRC = n => 'https://www.eee-learning.com/simple64/' + n;
+const fullName = g => g.up === g.low ? g.up + '為' + NAT[g.up] : NAT[g.up] + NAT[g.low] + g.name;
+const splitYao = s => { const i = s.indexOf('：'); return [s.slice(0, i), s.slice(i + 1)]; };
+
+document.getElementById('jump').innerHTML =
+  '<b>跳到：</b>' + GUA.map(g => '<a href="#g' + g.n + '">' + g.n + ' ' + g.name + '</a>').join('');
+
+document.getElementById('all').innerHTML = GUA.map(g => {
+  const p = PLAIN[g.n];
+  const rows = [
+    '<tr class="guarow"><td class="pos">卦辭</td><td class="orig">' + g.gua + '</td>' +
+      '<td class="mine">' + p.gua + '</td></tr>',
+    '<tr class="guarow"><td class="pos">象曰</td><td class="orig">' + g.xiang + '</td>' +
+      '<td class="mine">' + p.intro + '</td></tr>'
+  ].concat(
+    g.yao.map((y, i) => {
+      const [t, w] = splitYao(y);
+      return '<tr><td class="pos">' + t + '</td><td class="orig">' + w + '</td>' +
+             '<td class="mine">' + p.yao[i] + '</td></tr>';
+    }),
+    g.extra.map((y, i) => {
+      const [t, w] = splitYao(y);
+      return '<tr><td class="pos">' + t + '</td><td class="orig">' + w + '</td>' +
+             '<td class="mine">' + p.extra[i] + '</td></tr>';
+    })
+  ).join('');
+
+  const four = ['諸事', '愛情', '事業', '建議'].map(k =>
+    '<tr><th>' + k + '</th><td class="mine">' + p[k] + '</td><td>' + (g.ref[k] || '—') + '</td></tr>'
+  ).join('');
+  // 乾卦另有財運欄
+  const extraRef = Object.keys(g.ref).filter(k => !['諸事','愛情','事業','建議'].includes(k))
+    .map(k => '<tr><th>' + k + '</th><td class="mine">—</td><td>' + g.ref[k] + '</td></tr>').join('');
+
+  return '<div class="gbox" id="g' + g.n + '">' +
+    '<h2><span class="sym">' + g.sym + '</span>' + g.n + '. ' + g.name + '（' + fullName(g) + '）' +
+      '<a href="' + SRC(g.n) + '" target="_blank" rel="noopener">易學網原文 →</a></h2>' +
+    '<div class="table-wrap"><table class="cmp"><thead><tr>' +
+      '<th>位置</th><th>《周易》原文</th><th>本站白話</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>' +
+    '<p class="hd">四面向對照</p>' +
+    '<div class="table-wrap"><table class="four"><thead><tr>' +
+      '<th></th><th>本站分析</th><th>易學網論斷</th></tr></thead>' +
+      '<tbody>' + four + extraRef + '</tbody></table></div>' +
+    '</div>';
+}).join('');
+</script>
+</body>
+</html>
